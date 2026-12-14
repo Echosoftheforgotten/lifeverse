@@ -14168,7 +14168,7 @@ function festivalHtml(){
 }
 function weatherSummary(){
  const w=S.lv28.weather,f=S.lv28.festival;
- let h='<div class="card lv28-card" id="lv28WeatherSummary"><h2>🌦️ Local forecast & community fair</h2>';
+ let h='<div class="card lv28-card"><h2>🌦️ Local forecast & community fair</h2>';
  if(w)h+='<p>'+esc(w.icon+' '+w.name)+' • '+esc(w.city)+' • '+esc(w.year)+(w.hazard&&!w.resolved?' <span class="badge">Response needed</span>':'')+'</p>';
  else h+='<p class="muted">Your local forecast appears after your next age up.</p>';
  if(f)h+='<p>🎪 This year: <b>'+esc(f.name)+'</b></p>';
@@ -14179,7 +14179,7 @@ function weatherSummary(){
 function upsert(parent,id,html,afterId){
  if(!parent)return;
  let el=byId(id);
- if(!el){el=document.createElement('div');el.id=id;el.className='card lv28-card';const a=afterId&&byId(afterId);if(a&&a.parentElement===parent)a.after(el);else parent.appendChild(el);}
+ if(!el){el=document.createElement('div');el.id=id;el.className='lv28-slot';const a=afterId&&byId(afterId);if(a&&a.parentElement===parent)a.after(el);else parent.appendChild(el);}
  el.innerHTML=html;
 }
 function inject(){
