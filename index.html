@@ -335,7 +335,7 @@ input,select{
 <div class="logo">🌎 <span>LIFEVERSE</span></div>
 <div>
 <div class="money">$<span id="topMoney">495</span></div>
-<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v7 • Ultimate Expansion</small>
+<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v28 • Ultimate Expansion</small>
 </div>
 </div>
 </header>
@@ -5863,9 +5863,8 @@ function applyLifePlusFeature(id,f){
             break;
 
         case 38:
-            S.happiness=clamp(S.happiness+rand(5,12),0,100);
-            S.countries=Math.min(999,S.countries+(chance(10)?1:0));
-            addEvent(`🎭 ${playerName()} attended a cultural festival.`);
+            if(window.LV28){if(!window.LV28.festivalAction('attend',true))return false;}
+            else{S.happiness=clamp(S.happiness+rand(5,12),0,100);S.countries=Math.min(999,S.countries+(chance(10)?1:0));addEvent('🎭 '+playerName()+' attended a cultural festival.');}
             break;
 
         case 39:
@@ -13971,6 +13970,342 @@ window.render=function(){init();_render.apply(this,arguments);try{inject();page(
 init();render();
 })();
 </script>    
+
+<script>
+(function(){
+'use strict';
+if(window.__LV28)return;
+window.__LV28=true;
+
+const byId=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+const attr=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const cap=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
+const roll=p=>Math.random()*100<p;
+const cash=v=>'$'+Math.max(0,Math.round(Number(v)||0)).toLocaleString('en-US');
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const FAIRS={
+ Spring:[['Spring Makers Fair','A local fair for crafts, garden projects and new ideas.'],['Community Garden Festival','Neighbors celebrate the first plantings of the year.']],
+ Summer:[['Summer Music Fair','Local performers fill the town square with music.'],['Riverside Food Festival','Food stalls and family games bring the city together.']],
+ Autumn:[['Harvest Market','Local growers and makers fill the market.'],['Autumn Arts Fair','Artists and students display their work.']],
+ Winter:[['Winter Lights Festival','The city gathers for lights, music and warm drinks.'],['Book & Craft Fair','Writers, builders and makers share what they have made.']]
+};
+const WX=[
+ {id:'clear',icon:'☀️',name:'Clear skies',desc:'A calm forecast with comfortable conditions.',hazard:false},
+ {id:'rain',icon:'🌦️',name:'Steady rain',desc:'Rain is expected around the city; no major alert is in effect.',hazard:false},
+ {id:'cloud',icon:'☁️',name:'Cloudy and cool',desc:'A quiet year for local weather.',hazard:false},
+ {id:'heat',icon:'🥵',name:'Heatwave alert',desc:'A stretch of very hot weather is expected.',hazard:true,cost:180,unpreparedCost:300},
+ {id:'cold',icon:'🥶',name:'Cold snap alert',desc:'A cold snap is expected; warm clothing and checking on neighbors may help.',hazard:true,cost:120,unpreparedCost:220},
+ {id:'storm',icon:'⛈️',name:'Severe storm alert',desc:'A strong storm may disrupt travel and local services.',hazard:true,cost:450,unpreparedCost:650},
+ {id:'flood',icon:'🌊',name:'Flood warning',desc:'Heavy rain could cause local flooding in low-lying areas.',hazard:true,cost:650,unpreparedCost:900},
+ {id:'smoke',icon:'🌫️',name:'Wildfire smoke advisory',desc:'Smoke may affect outdoor air quality for a short time.',hazard:true,cost:200,unpreparedCost:320}
+];
+
+function init(){
+ if(!S.lv28||typeof S.lv28!=='object')S.lv28={};
+ const L=S.lv28;
+ if(!Number.isFinite(L.lastAge))L.lastAge=-1;
+ if(!Array.isArray(L.weatherHistory))L.weatherHistory=[];
+ if(!Array.isArray(L.festivalHistory))L.festivalHistory=[];
+ if(!L.media||typeof L.media!=='object')L.media={pending:null,history:[],lastAge:-1,nextId:1};
+ if(!Array.isArray(L.media.history))L.media.history=[];
+ if(!Number.isFinite(L.media.lastAge))L.media.lastAge=-1;
+ if(!Number.isFinite(L.media.nextId))L.media.nextId=1;
+}
+function gameYear(){return Number(S.birthYear||2026)+Math.max(0,Number(S.age)||0);}
+function cityName(){
+ const key=(S.v7&&S.v7.city)||'Home';
+ const c=S.lv27&&S.lv27.cities&&S.lv27.cities[key];
+ return c&&c.n?String(c.n):(key==='Home'?'Hometown':String(key));
+}
+function seasonName(){return SEASONS[Math.max(0,Number(S.age)||0)%4];}
+function copy(o){return JSON.parse(JSON.stringify(o));}
+function keep(list,item,max){list.unshift(copy(item));if(list.length>max)list.length=max;}
+function pickWeather(){
+ const n=Math.random()*100;
+ if(n<35)return copy(WX[0]);
+ if(n<60)return copy(WX[1]);
+ if(n<78)return copy(WX[2]);
+ if(n<85)return copy(WX[3]);
+ if(n<90)return copy(WX[4]);
+ if(n<96)return copy(WX[5]);
+ if(n<99)return copy(WX[6]);
+ return copy(WX[7]);
+}
+function headlineFor(t){
+ if(/career|job|promotion|salary|workplace/i.test(t))return 'Career spotlight';
+ if(/business|company|shop|trade|invest/i.test(t))return 'Business spotlight';
+ if(/school|exam|university|graduat|research/i.test(t))return 'A story from the classroom';
+ if(/award|won|champion|contest|perform/i.test(t))return 'A local success story';
+ if(/family|friend|married|partner|child/i.test(t))return 'A community story';
+ return 'A local spotlight';
+}
+function createMediaStory(){
+ const L=S.lv28,M=L.media;
+ if(S.age<13||M.pending||M.lastAge===S.age)return;
+ const name=String(playerName()||'').trim().toLowerCase();
+ if(!name)return;
+ const yr=gameYear();
+ const privatePattern=/hospital|diagnos|arrest|crime|divorc|passed away|died|death|medical|private/i;
+ const e=(S.events||[]).find(x=>{
+  const t=String(x&&x.text||'');
+  return Number(x&&x.year)===yr&&t.toLowerCase().includes(name)&&!privatePattern.test(t);
+ });
+ if(!e)return;
+ const odds=cap(8+(Number(S.fame)||0)*0.20+(Number(S.reputation)||0)*0.05,8,34);
+ M.lastAge=S.age;
+ if(!roll(odds))return;
+ const text=String(e.text);
+ M.pending={id:M.nextId++,year:yr,age:S.age,city:cityName(),label:headlineFor(text),event:text};
+}
+function settleOldWeather(){
+ const L=S.lv28,w=L.weather;
+ if(!w)return;
+ if(w.hazard&&!w.resolved&&!w.settled){
+  const cost=Math.min(Math.max(0,Math.round(Number(S.money)||0)),Number(w.unpreparedCost)||0);
+  S.money=Math.max(0,(Number(S.money)||0)-cost);
+  if(S.stats&&cost>0)S.stats.moneySpent=(S.stats.moneySpent||0)+cost;
+  fx({health:-1,happiness:-1});
+  addEvent('🌦️ '+playerName()+' dealt with a minor '+w.name.toLowerCase()+' disruption in '+w.city+(cost?' (repairs and supplies cost '+cash(cost)+')':'')+'.');
+  w.response='unprepared';w.resolved=true;w.settled=true;
+ }
+ keep(L.weatherHistory,w,20);
+}
+function yearUpdate(){
+ init();
+ const L=S.lv28,age=Number(S.age)||0;
+ if(L.lastAge===age)return;
+ settleOldWeather();
+ if(L.festival){
+  const old=copy(L.festival);
+  if(!old.done)old.result='The fair ended without a visit.';
+  keep(L.festivalHistory,old,20);
+ }
+ if(L.media.pending){
+  const old=copy(L.media.pending);
+  old.response='No comment';
+  old.result='The story faded without a public response.';
+  keep(L.media.history,old,20);
+  L.media.pending=null;
+ }
+ L.lastAge=age;
+ const season=seasonName(),city=cityName();
+ const wx=pickWeather();
+ L.weather={year:gameYear(),age:age,city:city,season:season,id:wx.id,icon:wx.icon,name:wx.name,desc:wx.desc,hazard:!!wx.hazard,cost:wx.cost||0,unpreparedCost:wx.unpreparedCost||0,resolved:!wx.hazard,settled:false,response:''};
+ const fair=FAIRS[season][Math.floor(Math.random()*FAIRS[season].length)];
+ L.festival={year:gameYear(),age:age,city:city,season:season,name:fair[0],desc:fair[1],done:false,choice:'',result:''};
+ createMediaStory();
+}
+function button(label,action,kind,disabled){
+ return '<button type="button" class="action '+attr(kind||'')+'" onclick="'+attr(action)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
+}
+function openWorld(){
+ if(window.LV27&&typeof window.LV27.go==='function')window.LV27.go('ov');
+}
+function mediaHtml(){
+ const M=S.lv28.media;
+ let h='<div class="card lv28-card"><h2>📰 Stories about you</h2><p class="muted">Coverage is based on your character’s existing life events. Choose how to respond when a story appears.</p>';
+ if(M.pending){
+  const m=M.pending;
+  h+='<div class="news"><b>'+esc(m.label)+' • '+esc(m.city)+' • '+esc(m.year)+'</b><br>'+esc(m.event)+'</div>';
+  h+='<p>Pick a public response. Each choice changes your reputation in a different way.</p><div class="lv28-actions">';
+  h+=button('Give a statement','LV28.media("statement")','gold');
+  h+=button('Clarify the story','LV28.media("clarify")','');
+  h+=button('Keep it private','LV28.media("private")','purple');
+  h+='</div>';
+ }else{
+  h+='<p class="muted">No new story is waiting. Major moments in your life may attract local coverage.</p>';
+ }
+ if(M.history.length){
+  h+='<h3>Recent coverage</h3>';
+  h+=M.history.slice(0,4).map(x=>'<div class="news"><b>'+esc(x.label)+' • '+esc(x.year)+'</b><br>'+esc(x.event)+'<br><small class="muted">'+esc(x.result||x.response||'No response')+'</small></div>').join('');
+ }
+ h+='</div>';
+ return h;
+}
+function weatherHtml(){
+ const w=S.lv28.weather;
+ let h='<div class="card lv28-card"><h2>🌦️ Local Weather & Disaster Alerts</h2>';
+ if(!w){h+='<p class="muted">Your first forecast will arrive after you age up.</p></div>';return h;}
+ h+='<h3>'+esc(w.icon+' '+w.name)+'</h3><p><b>'+esc(w.city)+' • '+esc(w.season)+' '+esc(w.year)+'</b></p><p>'+esc(w.desc)+'</p>';
+ if(!w.hazard)h+='<span class="badge">No active disaster alert</span>';
+ else if(w.resolved)h+='<span class="badge">Response recorded: '+esc(w.response)+'</span>';
+ else{
+  h+='<div class="event"><b>Response needed</b><br>Choose a response this year. If left unresolved, the next year may bring a small disruption.</div><div class="lv28-actions">';
+  h+=button('Prepare supplies ('+cash(w.cost)+')','LV28.weather("prepare")','gold',Number(S.money)<w.cost);
+  h+=button('Help neighbors','LV28.weather("help")','good');
+  h+=button('Stay safe at home','LV28.weather("stay")','');
+  h+='</div>';
+ }
+ if(S.lv28.weatherHistory.length){
+  h+='<h3>Past forecasts</h3>';
+  h+=S.lv28.weatherHistory.slice(0,4).map(x=>'<div class="news">'+esc(x.icon+' '+x.name)+' • '+esc(x.city)+' • '+esc(x.year)+(x.response?' • '+esc(x.response):'')+'</div>').join('');
+ }
+ h+='</div>';
+ return h;
+}
+function festivalHtml(){
+ const f=S.lv28.festival;
+ let h='<div class="card lv28-card"><h2>🎪 Festival & Fair of the Year</h2>';
+ if(!f){h+='<p class="muted">Age up to see the next local festival.</p></div>';return h;}
+ h+='<h3>'+esc(f.name)+'</h3><p class="muted">'+esc(f.city)+' • '+esc(f.season)+' '+esc(f.year)+'</p><p>'+esc(f.desc)+'</p>';
+ if(f.done){
+  h+='<div class="news"><b>This year’s fair is over.</b><br>'+esc(f.result||'You chose to skip it.')+'</div>';
+ }else{
+  h+='<p>Choose one activity at the fair this year.</p><div class="lv28-actions">';
+  h+=button('Attend ($50)','LV28.festival("attend")','gold',Number(S.money)<50);
+  if(Number(S.age)>=8)h+=button('Showcase a talent','LV28.festival("showcase")','');
+  if(Number(S.age)>=13)h+=button('Volunteer','LV28.festival("volunteer")','good');
+  h+=button('Skip this fair','LV28.festival("skip")','purple');
+  h+='</div>';
+ }
+ if(S.lv28.festivalHistory.length){
+  h+='<h3>Past fairs</h3>';
+  h+=S.lv28.festivalHistory.slice(0,4).map(x=>'<div class="news"><b>'+esc(x.name)+' • '+esc(x.year)+'</b><br>'+esc(x.city)+' • '+esc(x.result||'No visit')+'</div>').join('');
+ }
+ h+='</div>';
+ return h;
+}
+function weatherSummary(){
+ const w=S.lv28.weather,f=S.lv28.festival;
+ let h='<div class="card lv28-card" id="lv28WeatherSummary"><h2>🌦️ Local forecast & community fair</h2>';
+ if(w)h+='<p>'+esc(w.icon+' '+w.name)+' • '+esc(w.city)+' • '+esc(w.year)+(w.hazard&&!w.resolved?' <span class="badge">Response needed</span>':'')+'</p>';
+ else h+='<p class="muted">Your local forecast appears after your next age up.</p>';
+ if(f)h+='<p>🎪 This year: <b>'+esc(f.name)+'</b></p>';
+ h+=button('Open World Pulse','LV28.openWorld()','gold');
+ h+='</div>';
+ return h;
+}
+function upsert(parent,id,html,afterId){
+ if(!parent)return;
+ let el=byId(id);
+ if(!el){el=document.createElement('div');el.id=id;el.className='card lv28-card';const a=afterId&&byId(afterId);if(a&&a.parentElement===parent)a.after(el);else parent.appendChild(el);}
+ el.innerHTML=html;
+}
+function inject(){
+ init();
+ const dash=byId('dashboard');
+ if(dash)upsert(dash,'lv28WeatherSummary',weatherSummary(),'lv27Dash');
+ const social=byId('social');
+ if(social)upsert(social,'lv28MediaCard',mediaHtml());
+ const activities=byId('activities');
+ if(activities)upsert(activities,'lv28FestivalCard',festivalHtml());
+ const world=byId('v27_world'),worldBody=byId('v27_world_c');
+ if(world&&worldBody&&world.classList.contains('active')&&S.lv27&&S.lv27.tab==='ov')
+  upsert(worldBody,'lv28WeatherDetail',weatherHtml());
+}
+function mediaAction(choice){
+ init();
+ const M=S.lv28.media,m=M.pending;
+ if(!m)return;
+ let result='';
+ if(choice==='statement'){
+  fx({charisma:1,reputation:2,fame:1,happiness:-1});
+  result='gave a clear statement and earned more public attention';
+ }else if(choice==='clarify'){
+  const odds=cap(35+((Number(S.smarts)||50)+(Number(S.charisma)||50))*0.20,35,80);
+  if(roll(odds)){fx({smarts:1,reputation:3,fame:1});result='clarified the story and strengthened public trust';}
+  else{fx({reputation:-1,happiness:-1});result='tried to clarify the story, but the message did not land well';}
+ }else if(choice==='private'){
+  fx({happiness:2});
+  result='chose to keep the story private';
+ }else return;
+ const done=copy(m);done.response=choice;done.result=playerName()+' '+result+'.';
+ keep(M.history,done,20);M.pending=null;
+ addEvent('📰 '+done.result);
+ render();
+}
+function weatherAction(choice){
+ init();
+ const w=S.lv28.weather;
+ if(!w||!w.hazard||w.resolved)return;
+ let result='';
+ if(choice==='prepare'){
+  if(Number(S.money)<w.cost){popup('💸 Supplies','You do not have enough money to prepare supplies.');return;}
+  S.money=Math.max(0,Number(S.money)-w.cost);
+  if(S.stats)S.stats.moneySpent=(S.stats.moneySpent||0)+w.cost;
+  fx({discipline:1,health:1});
+  result='prepared for the '+w.name.toLowerCase()+' in '+w.city;
+ }else if(choice==='help'){
+  fx({reputation:2,happiness:1,energy:-2});
+  result='helped neighbors during the '+w.name.toLowerCase()+' in '+w.city;
+ }else if(choice==='stay'){
+  fx({health:1,happiness:1});
+  result='stayed safe during the '+w.name.toLowerCase()+' in '+w.city;
+ }else return;
+ w.response=choice==='prepare'?'Prepared supplies':choice==='help'?'Helped neighbors':'Stayed safe';
+ w.resolved=true;w.settled=true;
+ addEvent('🌦️ '+playerName()+' '+result+'.');
+ render();
+}
+function festivalAction(choice,viaExisting){
+ init();
+ const L=S.lv28,f=L.festival;
+ if(!f){popup('🎪 No fair announced','Age up to receive this year’s local fair.');return false;}
+ if(f.done){popup('🎪 Fair finished','You have already chosen what to do at this year’s fair.');return false;}
+ let result='';
+ if(choice==='skip'){
+  result='Skipped '+f.name;
+ }else if(choice==='attend'){
+  if(Number(S.money)<50){popup('💸 Festival ticket','Attending costs $50.');return false;}
+  S.money-=50;if(S.stats)S.stats.moneySpent=(S.stats.moneySpent||0)+50;
+  fx({happiness:4,charisma:1});
+  result='attended '+f.name+' in '+f.city+' and enjoyed the day';
+ }else if(choice==='volunteer'){
+  if(Number(S.age)<13){popup('🎪 Volunteer age','Volunteer roles unlock at age 13.');return false;}
+  fx({reputation:2,happiness:2,energy:-1});
+  result='volunteered at '+f.name+' in '+f.city;
+ }else if(choice==='showcase'){
+  if(Number(S.age)<8){popup('🎪 Showcase age','Talent showcases unlock at age 8.');return false;}
+  const skills=[['creativity',Number(S.creativity)||0],['athleticism',Number(S.athleticSkill)||0],['charisma',Number(S.charisma)||0],['smarts',Number(S.smarts)||0]].sort((a,b)=>b[1]-a[1]);
+  const best=skills[0],odds=cap(40+(best[1]-50)*0.45+(Number(S.fame)||0)*0.08,15,85);
+  if(roll(odds)){
+   const prize=250+Math.floor(Math.random()*751);S.money=(Number(S.money)||0)+prize;
+   if(S.stats)S.stats.moneyEarned=(S.stats.moneyEarned||0)+prize;
+   fx({fame:2,reputation:2,happiness:4});
+   result='showcased '+best[0]+' at '+f.name+' and won '+cash(prize);
+  }else{
+   fx({happiness:1,charisma:1});
+   result='shared a '+best[0]+' performance at '+f.name+' and gained confidence';
+  }
+ }else return false;
+ f.done=true;f.choice=choice;f.result=result.charAt(0).toUpperCase()+result.slice(1)+'.';
+ if(!viaExisting&&S.stats)S.stats.activities=(S.stats.activities||0)+1;
+ if(choice!=='skip')addEvent('🎪 '+playerName()+' '+result+'.');
+ render();
+ return true;
+}
+function mountStyle(){
+ if(byId('lv28Style'))return;
+ const s=document.createElement('style');s.id='lv28Style';
+ s.textContent='.lv28-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.lv28-card h2{margin-bottom:8px}.lv28-card .news{margin:8px 0}.lv28-card .badge{margin-left:5px}';
+ document.head.appendChild(s);
+}
+const oldRandom=window.randomLifeEvent;
+window.randomLifeEvent=function(){
+ if(typeof oldRandom==='function')oldRandom.apply(this,arguments);
+ try{init();if(!S.dead)yearUpdate();}catch(e){console.warn('V28 yearly systems',e);}
+};
+window.LV28={media:mediaAction,weather:weatherAction,festival:festivalAction,festivalAction:festivalAction,openWorld:openWorld};
+const oldMega=window.useMegaActivity;
+window.useMegaActivity=function(i){
+ try{
+  const a=typeof megaActivities!=='undefined'?megaActivities[i]:null;
+  if(a&&a[1]==='Attend a Festival'&&window.LV28){
+   if(Number(S.age)<6){popup('🎮 Too Young','This activity unlocks later in childhood.');return;}
+   festivalAction('attend',false);return;
+  }
+ }catch(e){}
+ if(typeof oldMega==='function')return oldMega.apply(this,arguments);
+};
+const oldRender=window.render;
+window.render=function(){
+ if(typeof oldRender==='function')oldRender.apply(this,arguments);
+ try{init();inject();}catch(e){console.warn('V28 render',e);}
+};
+init();mountStyle();render();
+})();
+</script>
 
 </body>
 </html>
