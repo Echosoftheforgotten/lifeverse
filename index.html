@@ -13700,7 +13700,7 @@ function newCo(R){const ks=Object.keys(S.lv27.cities),rev=R.i(20,900)*1e6;return
 const pk=()=>(S.v7&&S.v7.city)||'Home';
 const pc=()=>S.lv27.cities[pk()]||S.lv27.cities.Home;
 const cname=c=>c.n;
-function news(cat,t,major){const L=S.lv27;L.news.unshift({y:yr(),c:cat,t});if(L.news.length>90)L.news.length=90;if(major&&L.st.nw<4){L.st.nw++;addNews('🌐 '+t);}}
+function news(cat,t,major){const L=S.lv27;L.news.unshift({y:yr(),c:cat,t});if(L.news.length>90)L.news.length=90;if(major&&L.st.nw<4)L.st.nw++;}
 const U=id=>S.lv27.used[id]||0;
 function use(id,max,label,cost){cost=cost||0;if(U(id)>=max){popup('⏳ Limit reached',`You already used <b>${E(label)}</b> ${max} time(s) this year.`);return false;}if(S.money<cost){popup('💸 Not enough money',`${E(label)} costs <b>${money(cost)}</b>.`);return false;}S.money-=cost;S.lv27.used[id]=U(id)+1;S.stats.activities++;return true;}
 
