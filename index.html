@@ -14303,7 +14303,9 @@ window.render=function(){
  if(typeof oldRender==='function')oldRender.apply(this,arguments);
  try{init();inject();}catch(e){console.warn('V28 render',e);}
 };
-init();mountStyle();render();
+init();mountStyle();
+try{if(!S.dead)yearUpdate();}catch(e){console.warn('V28 initial setup',e);}
+render();
 })();
 </script>
 
