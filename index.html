@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>🌎 LIFEVERSE</title>
+<title>LIFEVERSE</title>
+<meta name="description" content="An interactive life simulation spanning careers, relationships, dynasties, finance, politics, travel, and world events.">
+<meta property="og:title" content="LIFEVERSE">
+<meta property="og:description" content="An interactive life simulation spanning careers, relationships, dynasties, finance, politics, travel, and world events.">
+<meta property="og:type" content="website">
 
 <style>
 *{box-sizing:border-box}
@@ -63,7 +67,7 @@ button{cursor:pointer}
     color:white;
 }
 
-.main{padding:22px}
+.main{padding:22px 22px 76px}
 .page{display:none}
 .page.active{display:block}
 
@@ -951,6 +955,25 @@ input,select{
    LIFEVERSE ENGINE
    ========================================================= */
 
+window.__LV_BOOTING=true;
+window.__LV_BATCH_DEPTH=0;
+window.__LV_RENDER_QUEUED=false;
+window.__LV_METRICS={totalRenders:0,skippedBootRenders:0,batchedSkips:0,ageUpCalls:0};
+window.lvBootRender=function(){window.__LV_METRICS.skippedBootRenders++;};
+window.LV_ACTIVE=function(id){const el=document.getElementById(id);return !!(el&&el.classList.contains("active"));};
+window.LV_SYNC_AUTOSAVE=function(val){
+  if(typeof S==="undefined"||!S)return;
+  if(!S.settings||typeof S.settings!=="object")S.settings={autosave:true,notifications:true,confirmDelete:true,difficulty:"Normal",compactMode:false};
+  S.settings.autosave=!!val;
+  if(S.v5&&S.v5.settings&&typeof S.v5.settings==="object")S.v5.settings.autosave=!!val;
+  if(!val&&S.age>0&&typeof window.__LVSAVE_STAMP==="function")window.__LVSAVE_STAMP("paused");
+};
+window.LV_AUTOSAVE_ENABLED=function(){
+  if(typeof S==="undefined"||!S)return true;
+  if(S.v5&&S.v5.settings&&S.v5.settings.autosave===false)return false;
+  if(S.settings&&S.settings.autosave===false)return false;
+  return true;
+};
 const SAVE_KEY="LIFEVERSE_SAVE_V5";
 const LEGACY_SAVE_KEY="LIFEVERSE_SAVE_V4";
 
@@ -2075,7 +2098,7 @@ addEvent(
 popup(
 "🎓 GRADUATION!",
 `
-${playerName()} graduated from <b>${completed}</b>!<br><br>
+${escapeHTML(playerName())} graduated from <b>${escapeHTML(completed)}</b>!<br><br>
 Degree: <b>Bachelor's Degree</b>
 `
 );
@@ -2550,7 +2573,7 @@ addEvent(
 popup(
 "💍 Marriage!",
 `
-${playerName()} married <b>${S.partner.name}</b>.<br><br>
+${escapeHTML(playerName())} married <b>${escapeHTML(S.partner.name)}</b>.<br><br>
 Partner wealth: <b>${money(S.partner.wealth)}</b>
 `
 );
@@ -2803,7 +2826,7 @@ addEvent(
 
 decision(
 "🕊️ Estate Decision",
-`${S.partner.name} left an estate worth <b>${money(estate)}</b>. What should ${playerName()} do?`,
+`${escapeHTML(S.partner.name)} left an estate worth <b>${money(estate)}</b>. What should ${escapeHTML(playerName())} do?`,
 [
 {
 title:"💰 Accept the inheritance",
@@ -3149,7 +3172,7 @@ addEvent(
 
 popup(
 "⚽ Tryout Result",
-`${team} decided not to offer ${playerName()} a contract this time.`
+`${escapeHTML(team)} decided not to offer ${escapeHTML(playerName())} a contract this time.`
 );
 }
 
@@ -3232,7 +3255,7 @@ addEvent(
 
 popup(
 "🏀 Tryout Result",
-`${team} decided not to offer ${playerName()} a contract this time.`
+`${escapeHTML(team)} decided not to offer ${escapeHTML(playerName())} a contract this time.`
 );
 }
 
@@ -3279,7 +3302,7 @@ const oldTeam=contract.team;
 
 decision(
 "🔄 Trade Decision",
-`${oldTeam} is considering a trade involving ${playerName()}.`,
+`${escapeHTML(oldTeam)} is considering a trade involving ${escapeHTML(playerName())}.`,
 [
 {
 title:`🤝 Accept trade to ${newTeam}`,
@@ -3341,11 +3364,11 @@ function renderCrime(){
 document.getElementById("crimeList").innerHTML=
 crimeTypes.map(c=>`
 <div class="card">
-<h3>🚨 ${c[0]}</h3>
+<h3>🚨 ${escapeHTML(c[0])}</h3>
 <p>Risk: ${"⭐".repeat(c[1])}</p>
 <p>Potential  reward: ${c[2]?money(c[2]):"None"}</p>
 <button class="action danger"
-onclick="commitCrime('${c[0]}',${c[1]},${c[2]})">
+onclick="commitCrime(${escapeHTML(JSON.stringify(String(c[0])))},${c[1]},${c[2]})">
 Attempt
 </button>
 </div>
@@ -3429,7 +3452,7 @@ addEvent(
 popup(
 "🚔 ARRESTED!",
 `
-${playerName()} was caught after attempting <b>${name}</b>.<br><br>
+${escapeHTML(playerName())} was caught after attempting <b>${escapeHTML(name)}</b>.<br><br>
 Sentence: <b>${S.prisonYears} years</b><br>
 Wanted Level: ⭐⭐⭐⭐⭐<br>
 Criminal record: Yes
@@ -4522,7 +4545,7 @@ function showAgeDecision(){
         `
         <p><b>Age ${S.age}</b></p>
 
-        <h3>🌎 Another year of ${S.name}'s life has passed.</h3>
+        <h3>🌎 Another year of ${escapeHTML(S.name)}'s life has passed.</h3>
 
         <div class="event">
             ${escapeHTML(headline)}
@@ -4861,6 +4884,7 @@ Math.round(S.money).toLocaleString("en-US");
 document.getElementById("topDate").textContent=
 `${S.birthYear+S.age} • Age ${S.age}`;
 
+if(LV_ACTIVE("dashboard")){
 document.getElementById("nameTitle").textContent=S.name;
 
 document.getElementById("health").textContent=
@@ -5005,28 +5029,29 @@ ${escapeHTML(e.text)}
 ||"No events yet.";
 
 renderLimits();
-renderCareers();
-renderUniversities();
-renderSchool();
-renderFamily();
-renderDynasty();
-renderAssets();
-renderSports();
-renderCrime();
-renderFame();
-renderSocial();
-renderGoals();
-renderAchievements();
-renderNews();
-renderStats();
-renderLifePlus();
-renderDoctor();
-renderMoneyCenter();
-
 const db=document.getElementById("dashDoctor"); if(db) db.textContent=(S.health>=80?"Excellent":S.health>=50?"Needs Care":"Poor");
 const bb=document.getElementById("dashBank"); if(bb) bb.textContent=S.lifePlus?.bank?"Open":"Not Open";
 const cb=document.getElementById("dashChildren"); if(cb) cb.textContent=S.children;
 const gb=document.getElementById("dashGeneration"); if(gb) gb.textContent=`Gen ${S.dynasty?.generation||1}`;
+}
+
+checkAchievements();
+if(LV_ACTIVE("careers"))renderCareers();
+if(LV_ACTIVE("education")){renderUniversities();renderSchool();}
+if(LV_ACTIVE("family"))renderFamily();
+if(LV_ACTIVE("dynasty"))renderDynasty();
+if(LV_ACTIVE("assets"))renderAssets();
+if(LV_ACTIVE("sports"))renderSports();
+if(LV_ACTIVE("crime"))renderCrime();
+if(LV_ACTIVE("fame"))renderFame();
+if(LV_ACTIVE("social"))renderSocial();
+if(LV_ACTIVE("goals"))renderGoals();
+if(LV_ACTIVE("achievements"))renderAchievements();
+if(LV_ACTIVE("news"))renderNews();
+if(LV_ACTIVE("stats"))renderStats();
+if(LV_ACTIVE("lifeplus"))renderLifePlus();
+if(LV_ACTIVE("doctor"))renderDoctor();
+if(LV_ACTIVE("moneycenter"))renderMoneyCenter();
 }
 
 /* =========================================================
@@ -5034,12 +5059,16 @@ const gb=document.getElementById("dashGeneration"); if(gb) gb.textContent=`Gen $
    ========================================================= */
 
 function saveGame(){
-
+window.__lvManual=true;
+try{
 localStorage.setItem(
 SAVE_KEY,
 JSON.stringify(S)
 );
-
+if(typeof window.__LVSAVE_STAMP==="function")window.__LVSAVE_STAMP("manual");
+}finally{
+window.__lvManual=false;
+}
 popup(
 "💾 Game Saved",
 "Your LIFEVERSE save has been saved to this browser."
@@ -5054,6 +5083,14 @@ const merged={
     ...fresh,
     ...data
 };
+merged.name=String(merged.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,30)||'Jordan Williams';
+delete merged.stress;
+if(!merged.settings||typeof merged.settings!=='object')merged.settings={autosave:true,notifications:true,confirmDelete:true,difficulty:'Normal',compactMode:false};
+if(merged.v5&&merged.v5.settings&&typeof merged.v5.settings==='object'){
+    const auto=(merged.v5.settings.autosave!==false)&&(merged.settings.autosave!==false);
+    merged.settings.autosave=auto;
+    merged.v5.settings.autosave=auto;
+}
 
 merged.fame=Number.isFinite(Number(data.fame))
     ?Number(data.fame)
@@ -5211,6 +5248,7 @@ confirm(
 )
 ){
 
+window.__lvNoSave=true;
 localStorage.removeItem(SAVE_KEY);
 localStorage.removeItem(LEGACY_SAVE_KEY);
 
@@ -5226,6 +5264,7 @@ if(
 )
 )return;
 
+window.__lvNoSave=true;
 localStorage.removeItem(SAVE_KEY);
 localStorage.removeItem(LEGACY_SAVE_KEY);
 
@@ -5537,20 +5576,21 @@ function applyLifePlusFeature(id,f){
 
         case 1:{
             if(!requireAge(12,"A savings plan"))return false;
-            if(!lifePlusCost(Math.min(500,Math.max(50,Math.floor(S.money*.1)))))return false;
-            const deposit=Math.min(500,Math.max(50,Math.floor((S.money+0)/.9*.1)));
-            /* The actual deduction above is intentionally bounded; add a fixed safe amount. */
-            L.savings+=Math.max(50,Math.floor(deposit));
+            const amt=Math.min(500,Math.max(50,Math.floor(S.money*.1)));
+            if(!lifePlusCost(amt))return false;
+            L.savings+=amt;
             addEvent(`💰 ${playerName()} added money to a savings account. Savings: ${money(L.savings)}.`);
             break;
         }
 
-        case 2:
+        case 2:{
             if(!requireAge(12,"An emergency fund"))return false;
-            if(!lifePlusCost(Math.min(1000,Math.max(100,Math.floor(S.money*.05)))))return false;
-            L.emergencyFund+=Math.max(100,Math.min(1000,Math.floor(S.money*.05)+100));
+            const amt=Math.min(1000,Math.max(100,Math.floor(S.money*.05)));
+            if(!lifePlusCost(amt))return false;
+            L.emergencyFund+=amt;
             addEvent(`🧯 ${playerName()} strengthened the emergency fund to ${money(L.emergencyFund)}.`);
             break;
+        }
 
         case 3:
             if(!requireAge(12,"A personal budget"))return false;
@@ -6341,7 +6381,10 @@ function doctorVisit(cost,label){
 }
 function doctorCheckup(){
     if(!doctorVisit(250,"Full checkup"))return false;
-    S.health=clamp(S.health+rand(3,8),0,100); S.stress=undefined;
+    ensureLifePlusState();
+    S.health=clamp(S.health+rand(3,8),0,100);
+    S.lifePlus.stress=clamp(safeNumber(S.lifePlus.stress,0)-rand(3,8),0,100);
+    delete S.stress;
     addEvent(`🩺 ${playerName()} completed a full  health checkup.`);
     render();
     return true;
@@ -6619,29 +6662,26 @@ function beginNewLife(){
     };
     ensureLifePlusState();
     ensureDynastyState();
-    localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+    window.__lvNoSave=false;
+    window.__lvManual=true;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}
+    finally{window.__lvManual=false;}
     document.getElementById("startMenu").style.display="none";
     addEvent(`🌎 ${S.name} began a new life.`);
     render();
 }
 
 function showStartMenuIfNeeded(){
+    if(typeof location!=="undefined"&&String(location.search||"").includes("autostart=1")){
+        const sm=document.getElementById("startMenu");
+        if(sm)sm.style.display="none";
+        return;
+    }
     const saved=localStorage.getItem(SAVE_KEY);
     if(!saved && S.age===0 && S.name==="Jordan Williams"){
         document.getElementById("startMenu").style.display="flex";
     }
 }
-
-/* =========================================================
-   AUTO SAVE
-   ========================================================= */
-
-setInterval(()=>{
-localStorage.setItem(
-SAVE_KEY,
-JSON.stringify(S)
-);
-},30000);
 
 /* =========================================================
    INITIALIZATION
@@ -6655,7 +6695,7 @@ ensureLifePlusState();
 ensureDynastyState();
 ensureHealthSystem();
 if(!Array.isArray(S.childProfiles))S.childProfiles=[];
-render();
+lvBootRender();
 showStartMenuIfNeeded();
 
 /* =========================================================
@@ -6665,7 +6705,7 @@ showStartMenuIfNeeded();
 'use strict';
 
 function megaEnsure(){
-  if(!S.settings||typeof S.settings!=='object') S.settings={autosave:true,notifications:true,confirmDelete:true,difficulty:'Normal',compactMode:false};
+  if(!S.settings||typeof S.settings!=='object') S.settings={autosave:!(S.v5&&S.v5.settings&&S.v5.settings.autosave===false),notifications:true,confirmDelete:true,difficulty:'Normal',compactMode:false};
   if(!S.extendedFamily||typeof S.extendedFamily!=='object') S.extendedFamily={grandparents:[],aunts:[],uncles:[],cousins:[],nieces:[],nephews:[],greatGrandparents:[]};
   const ef=S.extendedFamily;
   for(const k of ['grandparents','aunts','uncles','cousins','nieces','nephews','greatGrandparents']) if(!Array.isArray(ef[k])) ef[k]=[];
@@ -6820,20 +6860,18 @@ const megaLifeFeatures=[
 for(const f of megaLifeFeatures)lifePlusFeatures.push({icon:f[0],name:f[1],description:'Expanded V5 activity.',category:f[2],action:f[3]});
 
 /* ---------- SETTINGS EXPANSION ---------- */
-function toggleMegaSetting(key){megaEnsure();S.settings[key]=!S.settings[key];render();}
+function toggleMegaSetting(key){megaEnsure();S.settings[key]=!S.settings[key];if(key==='autosave')LV_SYNC_AUTOSAVE(S.settings.autosave);render();}
 function setMegaDifficulty(v){megaEnsure();S.settings.difficulty=v;addEvent(`⚙️ Difficulty set to ${v}.`);render();}
 function renderMegaSettings(){const sec=document.getElementById('settings');if(!sec)return;let box=document.getElementById('megaSettings');if(!box){box=document.createElement('div');box.id='megaSettings';box.className='card';sec.appendChild(box);}box.innerHTML=`<h2>⚙️ More Settings</h2><div class="grid"><button class="action" onclick="toggleMegaSetting('autosave')">💾 Autosave: ${S.settings.autosave?'ON':'OFF'}</button><button class="action" onclick="toggleMegaSetting('notifications')">🔔 Notifications: ${S.settings.notifications?'ON':'OFF'}</button><button class="action" onclick="toggleMegaSetting('compactMode')">📐 Compact Mode: ${S.settings.compactMode?'ON':'OFF'}</button></div><p><b>Game Difficulty</b></p><select onchange="setMegaDifficulty(this.value)"><option ${S.settings.difficulty==='Easy'?'selected':''}>Easy</option><option ${S.settings.difficulty==='Normal'?'selected':''}>Normal</option><option ${S.settings.difficulty==='Hard'?'selected':''}>Hard</option><option ${S.settings.difficulty==='Extreme'?'selected':''}>Extreme</option></select><p class="muted">Difficulty affects  career, sports and crime outcomes.</p>`;}
 const oldRender=render;
-render=function(){megaEnsure();oldRender();renderMegaEducation();renderMegaAssets();renderMegaHospital();renderMegaSettings();renderMegaFamilyTree();renderMegaDynastyExtras();renderMegaActivities();};
+render=function(){megaEnsure();oldRender();if(LV_ACTIVE('education'))renderMegaEducation();if(LV_ACTIVE('assets'))renderMegaAssets();if(LV_ACTIVE('doctor'))renderMegaHospital();if(LV_ACTIVE('settings'))renderMegaSettings();if(LV_ACTIVE('family')||LV_ACTIVE('dynasty'))renderMegaFamilyTree();if(LV_ACTIVE('dynasty'))renderMegaDynastyExtras();if(LV_ACTIVE('activities'))renderMegaActivities();};
 function renderMegaDynastyExtras(){const sec=document.getElementById('dynasty');if(!sec)return;let box=document.getElementById('dynastyExtras');if(!box){box=document.createElement('div');box.id='dynastyExtras';box.className='card';sec.appendChild(box);}const ef=S.extendedFamily;box.innerHTML=`<h2>👑 Dynasty Statistics</h2><div class="grid"><div class="stat"><small>👴 Grandparents</small><strong>${ef.grandparents.length}</strong></div><div class="stat"><small>👩 Aunts</small><strong>${ef.aunts.length}</strong></div><div class="stat"><small>👨 Uncles</small><strong>${ef.uncles.length}</strong></div><div class="stat"><small>🧒 Cousins</small><strong>${ef.cousins.length}</strong></div><div class="stat"><small>📨 Scout Offers</small><strong>${S.sportsProfile.scoutOffers}</strong></div><div class="stat"><small>🎓 Degrees</small><strong>${S.educationExtras.degrees.length}</strong></div></div>`;}
 
 /* ---------- SAVE / LOAD MIGRATION ---------- */
 const oldLoadGame=loadGame;loadGame=function(){oldLoadGame();megaEnsure();seedExtendedFamily();render();};
 const oldNewLife=newLife;newLife=function(){oldNewLife();megaEnsure();seedExtendedFamily();render();};
 
-/* autosave respects setting */
-const oldSetInterval=setInterval;
-/* Existing interval remains; manual save still works. */
+/* autosave managed by __LVSAVE */
 
 megaEnsure();
 </script>
@@ -6844,7 +6882,7 @@ function v5Init(){
  if(!S) return;
  S.v5=S.v5||{};
  S.v5.yearPosts=S.v5.yearPosts||{};
- S.v5.settings=S.v5.settings||{autosave:true,notifications:true,animations:true,difficulty:'Normal',confirmNewLife:true};
+ S.v5.settings=S.v5.settings||{autosave:!(S.settings&&S.settings.autosave===false),notifications:true,animations:true,difficulty:'Normal',confirmNewLife:true};
  S.v5.family=S.v5.family||{grandparents:[],aunts:[],uncles:[],cousins:[],nieces:[],nephews:[],greatGrandparents:[]};
  S.v5.assets=S.v5.assets||{};
  S.v5.hospital=S.v5.hospital||{visits:0,procedures:0,admissions:0,insurance:false,history:[]};
@@ -6924,13 +6962,13 @@ function renderV5LifePlus(){v5Card('lifeplus','v5LifePlus','✨ Life+ — More T
 function v5LifePlusDo(i){const x=v5LifePlus[i];S.happiness=clamp(S.happiness+rand(0,3),0,100);S.stats.activities++;addEvent(`✨ Life+: ${x}.`);render();}
 
 /* 10. SETTINGS */
-function v5Toggle(k){v5Init();S.v5.settings[k]=!S.v5.settings[k];render();}
+function v5Toggle(k){v5Init();S.v5.settings[k]=!S.v5.settings[k];if(k==='autosave')LV_SYNC_AUTOSAVE(S.v5.settings.autosave);render();}
 function v5Diff(v){v5Init();S.v5.settings.difficulty=v;render();}
 function renderV5Settings(){v5Init();v5Card('settings','v5Settings','⚙️ Advanced Settings',`<div class="grid"><button class="action" onclick="v5Toggle('autosave')">💾 Autosave: ${S.v5.settings.autosave?'ON':'OFF'}</button><button class="action" onclick="v5Toggle('notifications')">🔔 Notifications: ${S.v5.settings.notifications?'ON':'OFF'}</button><button class="action" onclick="v5Toggle('animations')">✨ Animations: ${S.v5.settings.animations?'ON':'OFF'}</button><button class="action" onclick="v5Toggle('confirmNewLife')">👶 Confirm New Life: ${S.v5.settings.confirmNewLife?'ON':'OFF'}</button></div><label>Difficulty <select onchange="v5Diff(this.value)"><option ${S.v5.settings.difficulty==='Easy'?'selected':''}>Easy</option><option ${S.v5.settings.difficulty==='Normal'?'selected':''}>Normal</option><option ${S.v5.settings.difficulty==='Hard'?'selected':''}>Hard</option><option ${S.v5.settings.difficulty==='Extreme'?'selected':''}>Extreme</option></select></label>`);}
 
 /* patch rendering and year reset */
 const oldRenderV5=render;
-render=function(){v5Init();seedV5Family();oldRenderV5();renderV5Education();renderV5Family();renderV5Assets();renderV5Hospital();renderV5Sports();renderV5Crime();renderV5Fame();renderV5Social();renderV5Activities();renderV5LifePlus();renderV5Settings();};
+render=function(){v5Init();seedV5Family();oldRenderV5();if(LV_ACTIVE('education'))renderV5Education();if(LV_ACTIVE('family'))renderV5Family();if(LV_ACTIVE('assets'))renderV5Assets();if(LV_ACTIVE('doctor'))renderV5Hospital();if(LV_ACTIVE('sports'))renderV5Sports();if(LV_ACTIVE('crime'))renderV5Crime();if(LV_ACTIVE('fame'))renderV5Fame();if(LV_ACTIVE('social'))renderV5Social();if(LV_ACTIVE('activities'))renderV5Activities();if(LV_ACTIVE('lifeplus'))renderV5LifePlus();if(LV_ACTIVE('settings'))renderV5Settings();};
 const oldAgeV5=ageUp;
 ageUp=function(){v5Init();const before=S.age;oldAgeV5();if(S.age!==before){Object.keys(S.social||{}).forEach(p=>{S.social[p].yearPosts=0;});S.v5.sports.schoolBest=Math.max(S.v5.sports.schoolBest,S.age>=10&&S.age<=18?S.athleticSkill:0);S.v5.sports.universityBest=Math.max(S.v5.sports.universityBest,S.age>=18&&S.university?S.athleticSkill:0);v5ScoutCheck();}render();};
 
@@ -7115,7 +7153,6 @@ const oldAge=ageUp;
 ageUp=function(){
  init();
  if(q('popupBg').style.display==='flex')return;
- try{window.__V6SNAP=JSON.stringify(S);}catch(e){}
  const before=S.age;oldAge();
  if(S.age>before){init();year();render();nextQ();}
 };
@@ -7200,7 +7237,7 @@ function pCharts(){const h=S.v6.hist,k=S.v6.chart,M={nw:['💎 Net worth','nw'],
   svg=`<svg viewBox="0 0 ${W} ${H+20}" style="width:100%;background:#0c121b;border-radius:10px"><polyline fill="none" stroke="#60a5fa" stroke-width="3" points="${vals.map((v,i)=>(10+i/(vals.length-1)*(W-20)).toFixed(1)+','+(H-10-(v-mn)/d*(H-30)).toFixed(1)).join(' ')}"/><text x="12" y="16" fill="#94a3b8" font-size="12">max ${k==='nw'||k==='m'?money(mx):Math.round(mx)}</text><text x="12" y="${H+14}" fill="#94a3b8" font-size="12">min ${k==='nw'||k==='m'?money(mn):Math.round(mn)} • ages ${h[0].a}–${h[h.length-1].a}</text></svg>`;}
  put('v6_charts',`<div class="v6row">${Object.entries(M).map(([id,m])=>btn(m[0],`V6.chart('${id}')`,k===id?'gold':'')).join('')}</div><br>${svg}`);}
 function pGames(){put('v6_games',`<div class="card"><h2>🧩 Trivia Round</h2><p class="muted">3 questions. Each correct answer boosts smarts and happiness. Two rounds per year (used ${used('quiz')}/2).</p>${btn('Play a round','V6.quiz()','gold')}<p>🏆 Perfect rounds: <b>${S.v6.perfect}</b></p></div>`);}
-function pTools(){let slots='';for(let n=1;n<=3;n++){let d=null;try{d=JSON.parse(localStorage.getItem('LIFEVERSE_V6_SLOT_'+n));}catch(e){}slots+=`<div class="card"><h3>💾 Slot ${n}</h3><p class="muted">${d?`${escapeHTML(d.name)} • age ${d.age}<br>${d.t}`:'Empty'}</p>${btn('Save',`V6.slot(${n},'save')`,'good')}${btn('Load',`V6.slot(${n},'load')`,'',!d)}${btn('Delete',`V6.slot(${n},'del')`,'danger',!d)}</div>`;}
+function pTools(){let slots='';for(let n=1;n<=6;n++){let d=null;try{d=JSON.parse(localStorage.getItem('LIFEVERSE_V6_SLOT_'+n));}catch(e){}slots+=`<div class="card"><h3>💾 Slot ${n}</h3><p class="muted">${d?`${escapeHTML(d.name)} • age ${d.age}<br>${d.t}`:'Empty'}</p>${btn('Save',`V6.slot(${n},'save')`,'good')}${btn('Load',`V6.slot(${n},'load')`,'',!d)}${btn('Delete',`V6.slot(${n},'del')`,'danger',!d)}</div>`;}
  put('v6_tools',`<div class="card"><h2>⏪ Time Rewind</h2><p class="muted">Undo your last age-up. ${S.v6.rewinds} of 3 rewinds left this life.</p>${btn('Rewind one year','V6.rewind()','purple',S.v6.rewinds<=0)}</div><div class="card"><h2>🌟 Life Summary</h2>${btn('Show summary','V6.summary()')}</div><div class="card"><h2>🏘️ Landlord</h2><p class="muted">Properties beyond your first earn rent each year. Rent earned so far: ${money(S.v6.rentEarned)}</p>${btn(S.v6.rentOut?'Renting out: ON':'Renting out: OFF','V6.rent()')}</div><h2>💾 Save Slots</h2><div class="grid">${slots}</div><div class="card"><h2>📥 Import Save</h2><input type="file" accept=".json" onchange="V6.import(this)"></div><div class="card"><h2>🎨 Themes</h2>${['default','midnight','forest','ember','daylight'].map(t=>btn(t,`V6.theme('${t}')`)).join('')}</div><div class="card"><h2>⌨️ Shortcut</h2><p>Press <b>A</b> to age up (when no popup is open).</p></div>`);}
 function dash(){const v=S.v6;card('dashboard','v6Dash','🌐 Life Dashboard+',`<div class="grid"><div class="stat"><small>🌍 Economy</small><strong>${v.econ.state}</strong></div><div class="stat"><small>📈 Portfolio</small><strong>${money(portfolio())}</strong></div><div class="stat"><small>🛂 Stamps</small><strong>${v.stamps.length}</strong></div><div class="stat"><small>🐾 Pets</small><strong>${v.pets.length}</strong></div><div class="stat"><small>🧠 Best skill</small><strong>Lv ${maxSk()}</strong></div><div class="stat"><small>🪣 Bucket list</small><strong>${v.bucket.length}/${BK.length}</strong></div><div class="stat"><small>🤒 Conditions</small><strong>${v.ail.length}</strong></div><div class="stat"><small>🗳️ Office</small><strong>${v.pol.office>=0?OFF[v.pol.office][0]:'None'}</strong></div></div><p class="muted">Tip: press A to age up.</p>`);}
 function ail(){const v=S.v6;card('doctor','v6Ail','🤒 Conditions',v.ail.length?v.ail.map((a,i)=>{const d=AIL.find(x=>x[0]===a.n);return`<div class="event"><b>${a.n}</b> ${d[2]?'(chronic)':''}<br>Costs ${money(d[4])}/yr • −${d[3]} health/yr<br>${btn(`Treat (${money(Math.round(d[5]*(S.lifePlus.insurance.health?.5:1)))})`,`V6.treat(${i})`,'good',used('tr'+i))}</div>`}).join(''):'<p class="muted">No active conditions. Keep it that way!</p>');}
@@ -7209,7 +7246,7 @@ function themes(){let st=q('v6theme');if(!st){st=document.createElement('style')
  st.textContent=Object.entries(T).map(([n,c])=>`body[data-theme="${n}"]{background:${c[0]};color:${c[3]}}body[data-theme="${n}"] :is(.card,.stat,.popup,.decision,.lifeplus-card,.lifeplus-hero,.sidebar,.v6banner){background:${c[1]};border-color:${c[2]};color:${c[3]}}body[data-theme="${n}"] .header{background:${c[1]};border-color:${c[2]}}body[data-theme="${n}"] .nav{color:${c[3]}}body[data-theme="${n}"] :is(.action,input,select){background:${c[0]};color:${c[3]};border-color:${c[2]}}body[data-theme="${n}"] :is(td,th){border-color:${c[2]}}body[data-theme="${n}"] .event{background:${c[0]}}`).join('');}
 
 const oldRender=render;
-render=function(){init();oldRender();dash();ail();
+render=function(){init();oldRender();if(act('dashboard'))dash();if(act('doctor'))ail();
  [['v6_world',pWorld],['v6_stocks',pStocks],['v6_skills',pSkills],['v6_pets',pPets],['v6_social',pSocial],['v6_pol',pPol],['v6_shop',pShop],['v6_bucket',pBucket],['v6_charts',pCharts],['v6_games',pGames],['v6_tools',pTools]].forEach(([id,f])=>{if(act(id))f();});};
 
 /* ================= LIFE+ FIX (your Life+ ids were misaligned) ================= */
@@ -7230,7 +7267,7 @@ useLifePlus=function(id){
 /* ================= BOOT ================= */
 document.addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,select,textarea'))return;if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey){if(q('popupBg').style.display==='flex'||q('startMenu').style.display==='flex')return;ageUp();}});
 try{const t=localStorage.getItem('lv6theme');if(t)document.body.dataset.theme=t;}catch(e){}
-mount();themes();init();render();
+mount();themes();init();lvBootRender();
 })();
 
 </script>
@@ -7490,7 +7527,7 @@ const oldRender=render;
 render=function(){init();const p=S.v7.prison;
  if(S.prisonYears>0&&!p.in){p.in=true;p.total=S.prisonYears;p.behavior=50;p.edu=0;}
  if(S.prisonYears<=0&&p.in){p.in=false;p.since=S.age;}
- oldRender();dash();
+ oldRender();if(act('dashboard'))dash();
  [['v7_sports',pSports],['v7_prison',pPrison],['v7_work',pWork],['v7_city',pCity],['v7_habits',pHabits],['v7_story',pStory],['v7_kids',pKids],['v7_school',pSchool],['v7_collect',pCollect],['v7_arcade',pArcade],['v7_legacy',pLegacy],['v7_tools',pTools]].forEach(([id,f])=>{if(act(id))f();});};
 
 /* ============ ACHIEVEMENTS (30 new) ============ */
@@ -7499,7 +7536,7 @@ const ms=()=>S.v7;
 const oldMove=V7.move;V7.move=function(n){oldMove(n);init();S.v7.visited=S.v7.visited||{};if(S.v7.city!=='Home')S.v7.visited[S.v7.city]=1;render();};
 
 /* ============ BOOT ============ */
-mount();init();render();
+mount();init();lvBootRender();
 })();
 </script>
 
@@ -7746,7 +7783,7 @@ endCurrentLife=function(r){
   if(window.LV14&&typeof LV14.can==='function'&&LV14.can()){
    deathButtons.push({text:'⏪ Go back 1 year (revive)',class:'purple',action:()=>LV14.rewind(1)});
   }
-  deathButtons.push({text:'🌎 Start a new life',class:'gold',action:()=>{try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}location.reload();}});
+  deathButtons.push({text:'🌎 Start a new life',class:'gold',action:()=>{window.__lvNoSave=true;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}location.reload();}});
   popup('🕊️ Life Complete',`${escapeHTML(S.name)} died at age ${S.age}.<br><br>No living children can carry the family forward. Your legacy points were saved.`,deathButtons);
  }
 };
@@ -7809,12 +7846,13 @@ try{
   if(d){
    const loaded=normalizeLoadedState(d);
    const pristine=loaded.age===0&&loaded.name==='Jordan Williams'&&!(loaded.events&&loaded.events.length);
-   if(pristine){q('startMenu').style.display='flex';}
+   if(typeof location!=='undefined'&&String(location.search||'').includes('autostart=1')){S=loaded;q('startMenu').style.display='none';}
+   else if(pristine){q('startMenu').style.display='flex';}
    else{S=loaded;q('startMenu').style.display='none';}
   }
  }
 }catch(e){console.warn('Autoload failed',e);}
-render();
+lvBootRender();
 })();
 
 </script>
@@ -8107,7 +8145,7 @@ render=function(){
 };
 
 mount();
-render();
+lvBootRender();
 })();
 </script>
 
@@ -8125,15 +8163,7 @@ if(window.__LVSAVE)return;window.__LVSAVE=1;
 const q=id=>document.getElementById(id);
 let noSave=false,timer=null;
 
-/* When the game deliberately deletes the save (New Life, Delete Save, "Start a new life"),
-   stop saving so the page reload doesn't write the old life back. */
-const _rm=Storage.prototype.removeItem;
-Storage.prototype.removeItem=function(k){
- if(k===SAVE_KEY)noSave=true;
- return _rm.apply(this,arguments);
-};
-
-function stamp(ok){
+function stamp(status){
  let e=q('saveStamp');
  if(!e){
   const h=document.querySelector('.header-inner > div:last-child');
@@ -8142,17 +8172,39 @@ function stamp(ok){
   e.style.cssText='font-size:11px;margin-top:2px';
   h.appendChild(e);
  }
- e.textContent=ok?'💾 Auto-saved '+new Date().toLocaleTimeString():'⚠️ Could not save (browser storage full or blocked)';
- e.style.color=ok?'#94a3b8':'#f87171';
+ if(status==='paused'){
+  e.textContent='⏸️ Autosave paused';
+  e.style.color='#fbbf24';
+ }else if(status==='manual'){
+  e.textContent='💾 Saved '+new Date().toLocaleTimeString();
+  e.style.color='#86efac';
+ }else if(status===true){
+  e.textContent='💾 Auto-saved '+new Date().toLocaleTimeString();
+  e.style.color='#94a3b8';
+ }else{
+  e.textContent='⚠️ Could not save (browser storage full or blocked)';
+  e.style.color='#f87171';
+ }
 }
+window.__LVSAVE_STAMP=stamp;
 
 function saveNow(){
- if(noSave||!S)return;
+ if(window.__LV_BOOTING||noSave||window.__lvNoSave||!S)return;
  const sm=q('startMenu');
  if(sm&&sm.style.display==='flex')return;      /* nothing to save before a life starts */
- try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));stamp(true);}
- catch(e){console.warn('Autosave failed',e);stamp(false);}
+ if(!window.__lvManual&&S.age>0&&!LV_AUTOSAVE_ENABLED()){
+  stamp('paused');
+  return;
+ }
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+  stamp(window.__lvManual?'manual':true);
+ }catch(e){
+  console.warn('Autosave failed',e);
+  stamp(false);
+ }
 }
+window.__LVSAVE_NOW=saveNow;
 function saveSoon(){clearTimeout(timer);timer=setTimeout(saveNow,300);}
 
 /* save after every action (almost every action calls render) */
@@ -8183,11 +8235,10 @@ if(S.awaitingHeir){
 /* if you refresh after a life ended with no heirs, show the end screen again */
 if(S.dead){
  setTimeout(()=>popup('🕊️ Life Complete',`${escapeHTML(S.name)} died at age ${S.age}.<br><br>No living children can carry the family forward.`,
-  [{text:'🌎 Start a new life',class:'gold',action:()=>{try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}location.reload();}}]),300);
+  [{text:'🌎 Start a new life',class:'gold',action:()=>{window.__lvNoSave=true;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}location.reload();}}]),300);
 }
 
-render();
-saveNow();
+lvBootRender();
 })();
 </script>
 
@@ -8496,8 +8547,8 @@ joinUniversity=function(n,c,r){
 
 /* ---------- render hook ---------- */
 const _render=render;
-render=function(){_render();renderFin();};
-render();
+render=function(){_render();if(LV_ACTIVE('careers')||LV_ACTIVE('education'))renderFin();};
+lvBootRender();
 })();
 </script>
 
@@ -8631,8 +8682,8 @@ function renderKill(){
 }
 
 const _render=render;
-render=function(){_render();renderKill();};
-render();
+render=function(){_render();if(LV_ACTIVE('crime'))renderKill();};
+lvBootRender();
 })();
 </script>
 
@@ -8762,7 +8813,7 @@ render=function(){
  settleAll();       /* also settles estates of grandparents killed by the player */
  _render();
 };
-render();
+ensureFamily();settleAll();lvBootRender();
 })();
 </script>
 
@@ -9101,9 +9152,9 @@ const _render=render;
 render=function(){
  fixParents();
  _render();
- stockBox();
+ if(LV_ACTIVE('v6_stocks'))stockBox();
 };
-render();
+fixParents();lvBootRender();
 })();
 </script>
 
@@ -9240,8 +9291,8 @@ window.ageUp=function(){
  }
 };
 const _render=render;
-render=function(){_render();showCard();};
-render();
+render=function(){_render();if(LV_ACTIVE('family'))showCard();};
+lvBootRender();
 })();
 </script>
 
@@ -9313,7 +9364,7 @@ function depYear(){const d=S.lv8.dep;
   if(d.sev<=0){d.active=false;d.sev=0;addEvent(`💚 ${playerName()} recovered from Depression.`);}}}
 function pDoc(){const s=q('doctor');if(!s)return;let b=q('lv8Dep');if(!b){b=document.createElement('div');b.id='lv8Dep';b.className='card';s.appendChild(b);}
  const d=S.lv8.dep;
- b.innerHTML=`<h2>🧠 Depression</h2>`+(d.active?`<p class="red"><b>Active</b> • severity ${d.sev}/3 • ${d.years} yr</p><p class="muted">Costs happiness and energy every year.</p>${btn('🗣️ Therapy ($400)','LV8.dep("t")','good',u('dept')>=1)}${btn('💊 Medication ($600)','LV8.dep("m")','',u('depm')>=1)}`:`<p class="green">No depression.</p><p class="muted">Happiness below 35 raises the risk. Current: ${S.happiness}%.</p>`);}
+ b.innerHTML=`<h2>🧠 Depression</h2>`+(d.active?`<p class="red"><b>Active</b> • severity ${d.sev}/3 • ${d.years} yr</p><p class="muted">Costs happiness and energy every year.</p>${btn('🗣️ Therapy ($400)',"LV8.dep('t')",'good',u('dept')>=1)}${btn('💊 Medication ($600)',"LV8.dep('m')",'',u('depm')>=1)}`:`<p class="green">No depression.</p><p class="muted">Happiness below 35 raises the risk. Current: ${S.happiness}%.</p>`);}
 
 /* ================= ESTATES ================= */
 function toKids(amt,from){amt=Math.max(0,Math.round(amt));if(!amt)return;
@@ -9375,7 +9426,7 @@ function pOwned(){const el=q('lv8_owned_c');if(!el)return;const L=owned(),sel=L.
  el.innerHTML=`${btn('← Back to Assets Owned','LV8.back()')}<div class="card"><h2>${sel.i} ${E(sel.n)}</h2><p>${sel.t}${sel.v?' • Value '+money(sel.v):''}</p><p class="muted">Parties hosted here: ${n}</p>
  ${btn('🎉 Party ('+money(cost)+') '+u('pt'+sel.k)+'/2','LV8.party()','gold',u('pt'+sel.k)>=2)}<p class="muted">Hosting a party raises Happiness and strengthens friendships.</p></div>`;}
 function assetBtn(){const s=q('assets');if(!s)return;let b=q('lv8AssetBtn');if(!b){b=document.createElement('div');b.id='lv8AssetBtn';b.className='card';s.insertBefore(b,s.children[1]||null);}
- b.innerHTML=`<h2>📦 Assets Owned</h2><p class="muted">See everything you own, open any asset and host a party there.</p>${btn('📦 Open Assets Owned','LV8.go("lv8_owned")','gold')}`;}
+ b.innerHTML=`<h2>📦 Assets Owned</h2><p class="muted">See everything you own, open any asset and host a party there.</p>${btn('📦 Open Assets Owned',"LV8.go('lv8_owned')",'gold')}`;}
 
 /* ================= ROYALTY ================= */
 const TITLES={Prince:['Male','Your Royal Highness'],Princess:['Female','Your Royal Highness'],King:['Male','Your Majesty'],Queen:['Female','Your Majesty']};
@@ -9513,11 +9564,14 @@ function mount(){const main=document.querySelector('main.main'),side=document.qu
 const act2=id=>q(id)&&q(id).classList.contains('active');
 const _render=render;
 render=function(){init();settleAll();_render();
- pAct();pFam();pDoc();badges();assetBtn();
+ if(act2('activities'))pAct();
+ if(act2('family')||act2('dynasty')){pFam();badges();}
+ if(act2('doctor'))pDoc();
+ if(act2('assets'))assetBtn();
  const nr=q('nav_lv8_royal');if(nr)nr.style.display=act()?'':'none';
  if(act2('lv8_bm'))pBM();if(act2('lv8_owned'))pOwned();if(act2('lv8_royal'))pRoyal();
- if(act()){const r=R(),t=q('nameTitle'),p=q('profileLine');if(t)t.textContent=r.title+' '+S.name;if(p)p.textContent+=` • ${r.title} of ${r.country} • ${r.honorific}`;}};
-mount();init();render();
+ if(act2('dashboard')&&act()){const r=R(),t=q('nameTitle'),p=q('profileLine');if(t)t.textContent=r.title+' '+S.name;if(p)p.textContent+=` • ${r.title} of ${r.country} • ${r.honorific}`;}};
+mount();init();settleAll();lvBootRender();
 })();
 </script>
 
@@ -9856,11 +9910,14 @@ const PG=[['lv9_gov','🏛️ Government'],['lv9_space','🚀 Space Program']];
  PG.forEach(([id,l])=>{if(q(id))return;const s=document.createElement('section');s.id=id;s.className='page';s.innerHTML=`<h1>${l}</h1><div id="${id}_c"></div>`;main.appendChild(s);const b=document.createElement('button');b.className='nav';b.id='nav_'+id;b.textContent=l;b.setAttribute('onclick',`showPage('${id}',this)`);side.insertBefore(b,anc);});})();
 const on=id=>q(id)&&q(id).classList.contains('active');
 const _render=window.render;
-window.render=function(){init();_render();hideOldFight();assetBtn();fixDep();
+window.render=function(){init();_render();
+ if(on('activities'))hideOldFight();
+ if(on('assets'))assetBtn();
+ if(on('doctor'))fixDep();
  const nr=q('nav_lv8_royal');if(nr)nr.style.display='';
  if(on('casino'))casinoFight();if(on('lv8_owned'))pOwned();if(on('lv8_royal'))pRoy();if(on('lv9_gov'))pGov();if(on('lv9_space'))pSpace();
- if(act()&&q('nameTitle')){const t=q('nameTitle');if(!t.textContent.startsWith(R().title))t.textContent=R().title+' '+S.name;}};
-init();render();
+ if(on('dashboard')&&act()&&q('nameTitle')){const t=q('nameTitle');if(!t.textContent.startsWith(R().title))t.textContent=R().title+' '+S.name;}};
+init();lvBootRender();
 })();
 </script>
 
@@ -9973,7 +10030,7 @@ function page(){const el=q('lv10_c');if(!el)return;el.innerHTML=`<div>${TABS.map
 [['Licensed','Get your driver\'s license.',()=>S.lv10&&S.lv10.license],['Lucky Winner','Win $1,000+ from the lottery.',()=>S.lv10&&S.lv10.lotWon>=1000],['Adoptive Parent','Adopt a child.',()=>S.lv10&&S.lv10.adopted>=1],['Litigious','Win or file 3 lawsuits.',()=>S.lv10&&S.lv10.sued>=3]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv10');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10076,7 +10133,7 @@ function body(){const L=S.lv11;
   ${L.retired?btn('💼 Come out of retirement','LV11.unretire()'):btn('🌴 Retire now','LV11.retire()','gold',S.age<55||S.career==='None')}</div>`;}
  if(tab==='mort')return `<div class="card"><h2>🏦 Open mortgages (${L.mort.length}/3)</h2><p class="muted">Debt owed: ${money(owed())} • Credit score ${credit()}. Miss two payments and the bank takes the house.</p>${L.mort.map((m,i)=>`<p><b>${E(m.n)}</b> • owes ${money(m.bal)} • ${money(m.pay)}/yr • ${(m.rate*100).toFixed(1)}% ${btn('Pay off','LV11.payoff('+i+')','good')}</p>`).join('')||'<p class="muted">None.</p>'}</div>
   <div class="grid">${houses.map((h,i)=>{const d=Math.round(h[1]*.2),rt=clamp(.07-(credit()-600)/250*.03,.035,.09);return `<div class="card"><h3>🏠 ${E(h[0])}</h3><p>${money(h[1])}<br><span class="muted">Down ${money(d)} • ${money(pmt(h[1]-d,rt,20))}/yr</span></p>${btn('Get mortgage','LV11.mort('+i+')')}</div>`;}).join('')}</div>`;
- if(tab==='marr'){const p=S.partner;return `<div class="card"><h2>💔 Marriage</h2>${p&&p.alive!==false&&S.married?`<p>Married to <b>${E(p.name)}</b> • relationship ${p.relationship}%</p>${btn('🤝 Amicable divorce (25% cash + $3k)','LV11.divorce("ami")')}${btn('⚔️ Contested divorce (45% cash + $12k)','LV11.divorce("con")','danger')}`:'<p class="muted">You are not married. Use Family → Find Partner.</p>'}
+ if(tab==='marr'){const p=S.partner;return `<div class="card"><h2>💔 Marriage</h2>${p&&p.alive!==false&&S.married?`<p>Married to <b>${E(p.name)}</b> • relationship ${p.relationship}%</p>${btn('🤝 Amicable divorce (25% cash + $3k)',"LV11.divorce('ami')")}${btn('⚔️ Contested divorce (45% cash + $12k)',"LV11.divorce('con')",'danger')}`:'<p class="muted">You are not married. Use Family → Find Partner.</p>'}
   <p class="muted">Divorces: ${L.divorces}${L.alimony?` • Alimony ${money(L.alimony.amt)}/yr for ${L.alimony.left} more year(s)`:''}</p></div>`;}
  if(tab==='tax')return `<div class="card"><h2>🧾 Income tax</h2><p class="muted">Charged every year on salary and sports contracts. 0% to $30k, 10% to $100k, 20% to $500k, 30% above. An accountant (Life+) cuts it by 20%.</p>
   <p>Automatic tax: <b>${L.tax?'ON':'OFF'}</b> ${btn(L.tax?'Turn off':'Turn on','LV11.taxTog()')}</p><p>Estimated this year: <b>${money(myTax())}</b> • Paid in total: <b>${money(L.taxPaid)}</b></p></div>`;
@@ -10091,7 +10148,7 @@ function page(){const el=q('lv11_c');if(!el)return;const a=document.activeElemen
 [['Retired','Retire from your career.',()=>S.lv11&&S.lv11.retired],['Mortgage Free','Pay off a mortgage.',()=>S.lv11&&S.lv11.paidOff>=1],['Homeowner Debt','Hold a mortgage.',()=>S.lv11&&S.lv11.mort.length>=1],['Second Chance','Get divorced.',()=>S.lv11&&S.lv11.divorces>=1],['Taxpayer','Pay $100,000 in tax.',()=>S.lv11&&S.lv11.taxPaid>=100000]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv11');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10133,7 +10190,7 @@ window.netWorth=function(){return _nw()+(S.lv12?cryptoVal()+flipVal():0);};
 
 /* ---------- ACTIONS ---------- */
 window.LV12={
- tab(t){tab=t;render();},
+ tab(t){tab=t;if(!window.__LV_BOOTING)render();},
  /* 1 dating app */
  match(){if(S.age<18)return popup('🔒 Too young','Dating apps are 18+.');if(!use('match',2,'The dating app'))return;
   const add=g=>{const L=S.lv12.dating;if(L.length>=4)L.shift();const n=pick(g==='Male'?M:F)+' '+pick(SN);L.push({n,g,age:clamp(S.age+r(-4,5),18,99),rel:r(25,55),w:r(1000,200000)});toast('💘 New match: '+n);render();};
@@ -10215,7 +10272,7 @@ const card=(t,p,b)=>`<div class="card"><h3>${t}</h3><p class="muted">${p}</p>${b
 function body(){const L=S.lv12;
  if(tab==='love')return card('💘 Dating app',`Matches: ${L.dating.length}/4 • Dates this year ${U('date')}/3`,btn('Find matches '+U('match')+'/2','LV12.match()','gold',U('match')>=2))+'<br>'+(grid(L.dating.map((d,i)=>`<div class="card"><h3>${d.g==='Male'?'👨':'👩'} ${E(d.n)}</h3><p class="muted">Age ${d.age} • relationship ${d.rel}%</p>${btn('🍷 Date ($80)','LV12.date('+i+')','',U('date')>=3)}${btn('💍 Propose','LV12.propose('+i+')','good',d.rel<70)}${btn('🗑️','LV12.dump('+i+')','danger')}</div>`))||'')+'<p class="muted">Propose at 70%+ relationship. Marrying sets up your spouse, so you can have children as usual.</p>';
  if(tab==='money'){const c=L.crypto,ch=(c.h.length>1?(c.p/c.h[c.h.length-2]-1)*100:0);return grid([
-  card('🪙 Crypto wallet',`Price $${c.p.toFixed(2)} (${ch>=0?'+':''}${ch.toFixed(0)}% last year) • Holding ${money(cryptoVal())}<br>Swings from -45% to +80% each year.`,btn('Buy $1,000','LV12.cbuy(1000)')+btn('Buy max','LV12.cbuy("max")','danger')+btn('Sell all','LV12.csell()','good',c.u<=0)),
+  card('🪙 Crypto wallet',`Price $${c.p.toFixed(2)} (${ch>=0?'+':''}${ch.toFixed(0)}% last year) • Holding ${money(cryptoVal())}<br>Swings from -45% to +80% each year.`,btn('Buy $1,000','LV12.cbuy(1000)')+btn('Buy max',"LV12.cbuy('max')",'danger')+btn('Sell all','LV12.csell()','good',c.u<=0)),
   card('🏚️ House flipping',`Active ${L.flips.length}/2 • Flipped ${L.flipsDone} • Profit ${money(L.flipProfit)}<br>Sells next year. Renovating (15%) lifts the price.`,btn('Buy a fixer-upper','LV12.flip()','gold')+L.flips.map((f,i)=>`<br>${E(f.n)} ${money(f.price)} ${btn(f.reno?'✅ Renovated':'🔨 Renovate','LV12.reno('+i+')','',f.reno)}`).join('')),
   card('🎁 Charity',`Given in total: ${money(L.given)} • Donations ${U('give')}/3`,btn('$500','LV12.give(500)')+btn('$5,000','LV12.give(5000)')+btn('$50,000','LV12.give(50000)','gold')),
   card('🏛️ Foundation','$100,000 to found. Donates 1% of your cash every year for reputation.',btn(L.fnd?'✅ Founded':'Found it','LV12.found()','',L.fnd)),
@@ -10237,7 +10294,7 @@ function page(){const el=q('lv12_c');if(!el)return;el.innerHTML=`<div>${TABS.map
 [['Hopeless Romantic','Get married through the dating app.',()=>S.lv12&&S.married&&S.stats.relationships>=3],['Diamond Hands','Hold $100,000 in crypto.',()=>S.lv12&&cryptoVal()>=1e5],['House Flipper','Flip 3 houses.',()=>S.lv12&&S.lv12.flipsDone>=3],['Philanthropist','Donate $250,000 in total.',()=>S.lv12&&S.lv12.given>=250000],['Mentor','Successfully mentor someone.',()=>S.lv12&&S.lv12.mentored>=1],['Best in Show','Win a pet show.',()=>S.lv12&&S.lv12.petWins>=1]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv12');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10281,7 +10338,7 @@ const Q=[];let dr=0;
 function later(f){Q.push(f);if(dr)return;dr=1;(function t(){if(!Q.length){dr=0;return;}const bg=q('popupBg');if(bg.style.display==='flex'||q('startMenu').style.display==='flex'){setTimeout(t,700);return;}Q.shift()();setTimeout(t,700);})();}
 
 const _nw=window.netWorth;
-window.netWorth=function(){const L=S.lv13;return L?Math.max(0,_nw()+L.bonds+gsave()-L.cc-L.sl+L.pawn.reduce((a,p)=>a+0,0)):_nw();};
+window.netWorth=function(){const L=S.lv13;return L?Math.max(0,_nw()+L.bonds+gsave()-L.cc-L.sl+L.pawn.reduce((a,p)=>a+Math.max(0,hv(p.n)-Math.round(p.loan*1.15)),0)):_nw();};
 const ccLimit=()=>Math.max(1000,Math.round((credit()-400)*25));
 
 /* ---------- ACTIONS ---------- */
@@ -10385,12 +10442,12 @@ const grid=a=>`<div class="grid">${a.join('')}</div>`;
 const cd=(t,p,b)=>`<div class="card"><h3>${t}</h3><p class="muted">${p}</p>${b}</div>`;
 function body(){const L=S.lv13,g=L.goal,cl=careList();
  if(tab==='fin')return grid([
-  cd('💳 Credit card',`Balance ${money(L.cc)} / limit ${money(ccLimit())}. 22% interest, 10% auto-paid yearly.`,btn('Advance $1,000','LV13.charge(1000)')+btn('Advance $5,000','LV13.charge(5000)')+btn('Pay $1,000','LV13.ccpay(1000)','good',L.cc<=0)+btn('Pay all','LV13.ccpay("all")','good',L.cc<=0)),
+  cd('💳 Credit card',`Balance ${money(L.cc)} / limit ${money(ccLimit())}. 22% interest, 10% auto-paid yearly.`,btn('Advance $1,000','LV13.charge(1000)')+btn('Advance $5,000','LV13.charge(5000)')+btn('Pay $1,000','LV13.ccpay(1000)','good',L.cc<=0)+btn('Pay all',"LV13.ccpay('all')",'good',L.cc<=0)),
   cd('📺 Subscriptions','Each costs a yearly fee and gives a yearly perk.',SUBS.map((s,i)=>btn(`${s[0]} ${s[1]} ($${s[2]}) ${L.subs.includes(i)?'✅':''}`,'LV13.sub('+i+')',L.subs.includes(i)?'good':'')).join('')),
   cd('🎓 Student loans',`Owed ${money(L.sl)} (cap $80,000). 5% interest; 10% auto-paid once you have a job.`,btn('Borrow $10,000','LV13.sloan(10000)')+btn('Borrow $30,000','LV13.sloan(30000)')+btn('Repay','LV13.srepay()','good',L.sl<=0)),
   cd('📜 Bonds',`Held ${money(L.bonds)}. Safe 4% a year.`,btn('Buy $5,000','LV13.bbuy(5000)')+btn('Buy $50,000','LV13.bbuy(50000)')+btn('Sell all','LV13.bsell()','good',L.bonds<=0)),
   cd('🏪 Pawn shop','Pawn a car for 40% of its value. Buy it back for 115% within 2 years.',S.cars.map((c,i)=>btn('Pawn '+E(c),'LV13.pawn('+i+')','danger')).join('')+L.pawn.map((p,i)=>`<br>${E(p.n)} (due age ${p.due}) ${btn('Redeem '+money(Math.round(p.loan*1.15)),'LV13.redeem('+i+')','good')}`).join('')),
-  cd('🎯 Savings goal',g?`${money(g.s)} of ${money(g.t)}. Reach it for a 5% bonus.`:'Set a target and fill it. Money is locked until you reach it.',g?btn('Add $1,000','LV13.gadd(1000)')+btn('Add $10,000','LV13.gadd(10000)')+btn('Add all cash','LV13.gadd("all")','gold'):btn('Set a goal','LV13.goal()','gold'))]);
+  cd('🎯 Savings goal',g?`${money(g.s)} of ${money(g.t)}. Reach it for a 5% bonus.`:'Set a target and fill it. Money is locked until you reach it.',g?btn('Add $1,000','LV13.gadd(1000)')+btn('Add $10,000','LV13.gadd(10000)')+btn('Add all cash',"LV13.gadd('all')",'gold'):btn('Set a goal','LV13.goal()','gold'))]);
  if(tab==='youth')return grid([
   cd('🍋 Lemonade stand','Ages 6-15. Earn a little pocket money. 2 per year.',btn('Open the stand '+U('lemon')+'/2','LV13.lemon()','gold',U('lemon')>=2)),
   cd('💵 Allowance','Ages 6-17: parents who like you pay an allowance every year automatically.',`<span class="badge">${S.age>=6&&S.age<=17?'Active':'Not in this age range'}</span>`),
@@ -10415,7 +10472,7 @@ function page(){const el=q('lv13_c');if(!el)return;el.innerHTML=`<div>${TABS.map
 [['Debt Free','Clear your student loans.',()=>S.lv13&&S.lv13.sl===0&&S.lv13.promDone&&S.age>=25],['Bondholder','Hold $100,000 in bonds.',()=>S.lv13&&S.lv13.bonds>=1e5],['Club Member','Join the country club.',()=>S.lv13&&S.lv13.club],['Talent Star','Win a talent competition.',()=>S.lv13&&S.lv13.wins>=1],['Pandemic Survivor','Live through a pandemic.',()=>S.lv13&&S.lv13.pandemics>=1],['Coach','Coach 10 youth seasons.',()=>S.lv13&&S.lv13.coach>=10]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv13');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10481,12 +10538,9 @@ window.ageUp=function(){
  init();
  if(S.dead||q('popupBg').style.display==='flex')return _age.apply(this,arguments);
  const b=S.age,s0=S,id=S.lv14.id;
- if(stack.length&&stack[stack.length-1].id!==id)stack.length=0;
- stack.push({id,s:JSON.stringify(S)});if(stack.length>30)stack.shift();
  const real=Math.random;Math.random=mul(hash(id+'|'+tm().salt+'|'+b));
  try{_age.apply(this,arguments);}finally{Math.random=real;}
  if(S===s0&&S.age>b){init();lock();render();}
- else if(S.age===b)stack.pop();
 };
 
 /* ---------- time machine ---------- */
@@ -10566,15 +10620,15 @@ function body(){
   <p class="muted">Alter fate re-rolls every year from now on, including the market. Your rewind history is kept in memory and clears if you refresh the page.</p></div>
   <div class="card"><h2>📈 Locked market history</h2>${mkt()}</div>`;}
  return `<div class="grid">${X.map((x,i)=>`<div class="card"><h3>${x[1]} ${x[2]}</h3><p class="muted">${x[3]}</p>${btn('Do it '+U(x[0])+'/'+x[6],'LV14.run('+i+')','',U(x[0])>=x[6])}</div>`).join('')}<div class="card"><h3>🎲 Random events</h3><p class="muted">Each year may bring a school superlative, a found wallet or a secret admirer. Smart homes add yearly happiness.</p><span class="badge">🗣️ Language ${S.lv14.lang}/10</span><span class="badge">🧭 Treasures ${S.lv14.found}</span></div></div>`;}
-function page(){const el=q('lv14_c');if(!el)return;el.innerHTML=`<div>${btn('⏪ Time Machine','LV14.tab("time")',tab==='time'?'gold':'')}${btn('🎲 Random Extras','LV14.tab("x")',tab==='x'?'gold':'')}</div><br>${body()}`;}
+function page(){const el=q('lv14_c');if(!el)return;el.innerHTML=`<div>${btn('⏪ Time Machine',"LV14.tab('time')",tab==='time'?'gold':'')}${btn('🎲 Random Extras',"LV14.tab('x')",tab==='x'?'gold':'')}</div><br>${body()}`;}
 (function mount(){const main=document.querySelector('main.main'),side=document.querySelector('.sidebar');if(!main||!side||q('lv14'))return;
  const anc=[...side.querySelectorAll('.nav')].find(x=>(x.getAttribute('onclick')||'').includes("'settings'"))||null;
  const s=document.createElement('section');s.id='lv14';s.className='page';s.innerHTML='<h1>⏪ Time Machine & Extras</h1><div id="lv14_c"></div>';main.appendChild(s);
  const b=document.createElement('button');b.className='nav';b.textContent='⏪ Time Machine';b.setAttribute('onclick',"showPage('lv14',this)");side.insertBefore(b,anc);
- const f=document.createElement('button');f.className='action purple';f.textContent='⏪ Rewind';f.style.cssText='position:fixed;left:12px;bottom:12px;z-index:350;margin:0';f.setAttribute('onclick','LV14.rewind(1)');document.body.appendChild(f);})();
+ const f=document.createElement('button');f.className='action purple';f.textContent='⏪ Rewind';f.style.cssText='position:fixed;right:124px;bottom:12px;z-index:350;margin:0';f.setAttribute('onclick','LV14.rewind(1)');document.body.appendChild(f);})();
 [['Time Traveler','Use the time machine.',()=>S.lv14&&S.lv14.travels>=1],['Paradox','Use the time machine 10 times.',()=>S.lv14&&S.lv14.travels>=10],['Fluent','Reach language level 10.',()=>S.lv14&&S.lv14.lang>=10],['Treasure Hunter','Dig up a buried chest.',()=>S.lv14&&S.lv14.found>=1]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 window.render=function(){init();_rw();if(S.v6)S.v6.rewinds=99;const p=q('lv14');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10700,7 +10754,7 @@ function page(){const el=q('lv15_c');if(!el)return;el.innerHTML=`<div>${TABS.map
 [['Auction Winner','Hold $100,000 of auction items.',()=>S.lv15&&invVal()>=1e5],['Inventor','Get a patent.',()=>S.lv15&&S.lv15.pat>=1],['Pilot','Earn a pilot\'s license.',()=>S.lv15&&S.lv15.pilot],['Reality Star','Get cast on a reality show.',()=>S.lv15&&S.lv15.tv>=1],['Cruise Regular','Take 3 cruises.',()=>S.lv15&&S.lv15.cruises>=3],['Good Neighbor','Serve 5 years in the neighborhood watch.',()=>S.lv15&&S.lv15.watch>=5]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv15');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10831,7 +10885,7 @@ function page(){const el=q('lv16_c');if(!el)return;el.innerHTML=`<div>${[['home'
 [['Pink Slip','Get laid off.',()=>S.lv16&&S.lv16.laid>=1],['Fresh Start','Declare bankruptcy.',()=>S.lv16&&S.lv16.bankr>=1],['Estate Planner','Have a will and an estate plan.',()=>S.lifePlus&&S.lifePlus.will&&S.lifePlus.estatePlan],['Big Spender','Live Lavish and pay $500,000 in bills.',()=>S.lv16&&S.lv16.style===2&&S.lv16.paid>=5e5]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();const L=S.lv16,n=S.cars.length;if(n>L.nc&&L.nc>0)L.f=L.f*L.nc/n;if(n===0)L.f=0;L.nc=n;_render();const p=q('lv16');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -10978,7 +11032,7 @@ function teenYear(){
 
 /* ---------------- actions ---------------- */
 window.LV17={
- tab(t){tab=t;render();},
+ tab(t){tab=t;if(!window.__LV_BOOTING)render();},
  buy(i){const h=houses[i];if(!h)return;if(S.age<18)return popup('🔒 Too young','You must be 18+.');const p=Math.round(h[1]*(S.lv17.agent?0.96:1));buyHouse(h[0],p);},
  agent(){if(S.age<18)return;S.lv17.agent=!S.lv17.agent;render();},
  sell(i){if(window.LV9&&LV9.sell)LV9.sell('h'+i);else popup('🏠 Sell','Open Assets Owned to sell properties.');},
@@ -10994,7 +11048,7 @@ window.LV17={
 const _age=window.ageUp;
 window.ageUp=function(){init();if(S.dead)return _age.apply(this,arguments);const b=S.age,s0=S;_age.apply(this,arguments);
  if(!S.dead&&s0===S&&S.age>b){init();S.lv17.used={};
-  const real=Math.random;Math.random=mul(hash(((S.lv14&&S.lv14.id)||'x')+'|17|'+S.age));
+  const real=Math.random;Math.random=mul(hash(((S.lv14&&S.lv14.id)||'x')+'|17|'+((S.lv21&&S.lv21.salt)||0)+'|'+S.age));
   try{marketYear();careYear();kidsYear();teenYear();careSuggest();}finally{Math.random=real;}
   render();}};
 
@@ -11023,7 +11077,7 @@ function page(){const el=q('lv17_c');if(!el)return;el.innerHTML=`<div>${[['mkt',
 [['Property Baron','Own 3 properties worth $5M+ in total.',()=>S.houses.reduce((a,n)=>{const f=houses.find(h=>h[0]===n);return a+(f?f[1]:0);},0)>=5e6&&S.houses.length>=3],['Golden Years','Move into a retirement community or better.',()=>S.lv17&&S.lv17.care>=2],['Proud Parent','Have a child graduate with a scholarship.',()=>S.lv17&&S.lv17.schol>=1],['Straight-A Kid','Have a child reach 95% grades.',()=>(S.childProfiles||[]).some(c=>c.l17&&c.l17.grade>=95)]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();applyPrices();_render();const p=q('lv17');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();applyPrices();lvBootRender();
 })();
 </script>
 
@@ -11152,7 +11206,7 @@ function socialYear(){const L=S.lv18;
 }
 const _age=window.ageUp;
 window.ageUp=function(){init();if(S.dead)return _age.apply(this,arguments);const b=S.age,s0=S;_age.apply(this,arguments);
- if(!S.dead&&s0===S&&S.age>b){init();S.lv18.used={};const real=Math.random;Math.random=mul(hash(((S.lv14&&S.lv14.id)||'x')+'|18|'+S.age));let died=false;
+ if(!S.dead&&s0===S&&S.age>b){init();S.lv18.used={};const real=Math.random;Math.random=mul(hash(((S.lv14&&S.lv14.id)||'x')+'|18|'+((S.lv21&&S.lv21.salt)||0)+'|'+S.age));let died=false;
   try{died=hosYear();if(!died){campusYear();socialYear();}}finally{Math.random=real;}
   render();}};
 
@@ -11186,7 +11240,7 @@ function page(){const el=q('lv18_c');if(!el)return;el.innerHTML=`<div>${[['hos',
 [['Survivor','Get cured of a serious illness.',()=>S.lv18&&S.lv18.cures>=1],['Proud College Parent','Have a child graduate from university.',()=>S.lv18&&S.lv18.grads>=1],['Late Bloomer','Marry someone from the retirement community.',()=>S.lv18&&S.lv18.late>=1],['Senior Socialite','Join 10 community activities.',()=>S.lv18&&S.lv18.acts>=10]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();const p=q('lv18');if(p&&p.classList.contains('active'))page();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -11403,8 +11457,9 @@ function dash(){const sec=q('dashboard');if(!sec||!S.v6)return;let e=q('lv19Dash
 const _render=window.render;
 window.render=function(){init();market();_render();
  document.querySelectorAll('.sidebar .nav').forEach(b=>{if((b.getAttribute('onclick')||'').includes("'v6_stocks'"))b.style.display='none';});
- dash();const p=q('lv19');if(p&&p.classList.contains('active'))page();};
-init();render();
+ if(q('dashboard')&&q('dashboard').classList.contains('active'))dash();
+ const p=q('lv19');if(p&&p.classList.contains('active'))page();};
+init();market();lvBootRender();
 })();
 </script>
 
@@ -11537,7 +11592,7 @@ function card(){
   <p>Treasury: <b>${money(rm.treas)}</b> • Your cash: <b>${money(S.money)}</b></p>
   <p class="muted">Donated so far: ${money(L.donated)} • Withdrawn so far: ${money(L.taken)}. Big donations (relative to your rank) raise popularity. Withdrawals are capped at 25% of the treasury once a year and cost popularity.</p>
   <label>Amount ($)</label><input id="lv20Amt" type="text" inputmode="numeric" placeholder="Custom amount..." value="${E(amt)}" oninput="LV20.amt(this.value)">
-  <div>${btn('💰 Donate amount','LV20.donate()','good')}${btn('10%','LV20.quick(.1)')}${btn('25%','LV20.quick(.25)')}${btn('50%','LV20.quick(.5)')}${btn('ALL cash','LV20.quick("all")','danger')}</div>
+  <div>${btn('💰 Donate amount','LV20.donate()','good')}${btn('10%','LV20.quick(.1)')}${btn('25%','LV20.quick(.25)')}${btn('50%','LV20.quick(.5)')}${btn('ALL cash',"LV20.quick('all')",'danger')}</div>
   <div style="margin-top:6px">${btn('🏦 Withdraw amount ('+U('wd')+'/1)','LV20.wd()','gold',U('wd')>=1)}${btn('Fill max ('+money(cap)+')','LV20.wdmax()')}</div>
   ${L.log.length?'<h3 style="margin-top:12px">Recent court ledger</h3>'+L.log.slice(0,5).map(x=>`<div class="news"><b>Age ${x.a}</b> ${E(x.t)}</div>`).join(''):''}</div>
  <div class="card"><h2>🏗️ Court Upgrades</h2><p class="muted">Permanent buildings. Upkeep is 5% of cost per year from the treasury; if it cannot be paid the upgrade goes idle that year. Their bonuses are applied before each age-up, so they help prevent revolutions.</p>
@@ -11548,7 +11603,7 @@ function card(){
 [['Patriot','Donate $1,000,000 to the treasury in total.',()=>S.lv20&&S.lv20.donated>=1e6],['Master Builder','Build all 8 court upgrades.',()=>S.lv20&&UP.every(u=>S.lv20.up[u[0]])]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();card();};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -11575,18 +11630,7 @@ init();render();
 'use strict';
 if(window.__LV21)return;window.__LV21=1;
 
-/* =========================================================
-   0. REPAIR BROKEN onclick="fn("arg")" BUTTONS EVERYWHERE
-   ========================================================= */
-(function(){
- const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
- if(!d||!d.set||window.__LV21FIXQ)return;window.__LV21FIXQ=1;
- const re=/onclick="([\w.$]+)\(((?:"[^"]*"\s*,?\s*)+)\)"/g;
- Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,
-  set:function(v){
-   if(typeof v==='string'&&v.indexOf('onclick="')>-1)v=v.replace(re,(m,fn,args)=>'onclick="'+fn+'('+args.replace(/"/g,"'")+')"');
-   d.set.call(this,v);}});
-})();
+/* inline quote fixes applied directly to source templates */
 
 /* ---------------- helpers ---------------- */
 const q=id=>document.getElementById(id),E=escapeHTML,r=rand,pick=a=>a[r(0,a.length-1)];
@@ -11660,7 +11704,7 @@ const TLM={},BMM={};
 const tl=()=>TLM[lid()]||(TLM[lid()]={});
 const bms=()=>BMM[lid()]||(BMM[lid()]=[]);
 function snap(){try{const T=tl();T[S.age]=JSON.stringify(S);const ks=Object.keys(T).map(Number);
- while(ks.length>45){let far=ks[0];ks.forEach(k=>{if(Math.abs(k-S.age)>Math.abs(far-S.age))far=k;});delete T[far];ks.splice(ks.indexOf(far),1);}}catch(e){console.warn('snap failed',e);}}
+ while(ks.length>30){let far=ks[0];ks.forEach(k=>{if(Math.abs(k-S.age)>Math.abs(far-S.age))far=k;});delete T[far];ks.splice(ks.indexOf(far),1);}}catch(e){console.warn('snap failed',e);}}
 function restore(json,msg){
  let s;try{s=normalizeLoadedState(JSON.parse(json));}catch(e){popup('❌ Error','Could not restore that moment.');return false;}
  const tr=((S.lv14&&S.lv14.travels)||0)+1;
@@ -12009,7 +12053,7 @@ const PAGES=[['v21_time','⏪ Time Machine',pTime],['v21_rand','🎲 Random Acti
  PAGES.forEach(([id,l])=>{if(q(id))return;const s=document.createElement('section');s.id=id;s.className='page';s.innerHTML=`<h1>${l}</h1><div id="${id}_c"></div>`;main.appendChild(s);
   const b=document.createElement('button');b.className='nav';b.id='nav_'+id;b.textContent=l;b.setAttribute('onclick',`showPage('${id}',this)`);side.insertBefore(b,anc);});
  /* floating forward button next to the old rewind button */
- if(!q('lv21Fwd')){const f=document.createElement('button');f.id='lv21Fwd';f.className='action good';f.textContent='⏩ Forward';f.style.cssText='position:fixed;left:112px;bottom:12px;z-index:350;margin:0';f.setAttribute('onclick','LV21.fwd()');document.body.appendChild(f);}
+ if(!q('lv21Fwd')){const f=document.createElement('button');f.id='lv21Fwd';f.className='action good';f.textContent='⏩ Forward';f.style.cssText='position:fixed;right:12px;bottom:12px;z-index:350;margin:0';f.setAttribute('onclick','LV21.fwd()');document.body.appendChild(f);}
 })();
 const act=id=>q(id)&&q(id).classList.contains('active');
 function swapCard(root,starts,pageId,label){const el=q(root);if(!el)return;el.querySelectorAll('.card h2,.card h3').forEach(h=>{if(h.textContent.trim().startsWith(starts)){const c=h.closest('.card');if(c&&!c.dataset.moved){c.dataset.moved='1';c.innerHTML=`<h3>${E(label)}</h3><p class="muted">This now has its own page.</p>${btn('Open page',"LV21.go('"+pageId+"')",'gold')}`;}}});}
@@ -12047,7 +12091,7 @@ init();
 try{if(window.LV12&&LV12.tab)LV12.tab('health');}catch(e){}
 try{if(window.LV17&&LV17.tab)LV17.tab('care');}catch(e){}
 snap();
-render();
+lvBootRender();
 })();
 </script>
 
@@ -12256,7 +12300,8 @@ function kidDec(){const L=S.lv22;if(S.age<3||S.age>17||!chance(60))return;const 
 
 /* yearly hook: runs inside the game's own randomLifeEvent() so it happens during age-up (works with the Time Machine) */
 function year22(){const L=S.lv22;L.used={};socYear();petsYear();bizYear();kidDec();}
-window.randomLifeEvent=function(){init();const L=S.lv22;if(L.ly!==S.age){L.ly=S.age;year22();}flavor();};
+const _rle22=window.randomLifeEvent;
+window.randomLifeEvent=function(){if(typeof _rle22==='function')_rle22.apply(this,arguments);init();const L=S.lv22;if(L.ly!==S.age){L.ly=S.age;year22();}flavor();};
 
 /* =========================================================
    ACTIONS + PAGES
@@ -12309,7 +12354,7 @@ const PAGES=[['v22_soc','🕵️ Secret Society',pSoc],['v22_trav','✈️ Trave
 [['Society Member','Join a secret society.',()=>S.lv22&&S.lv22.soc],['Society Master','Reach Master rank.',()=>S.lv22&&S.lv22.soc&&srank(S.lv22.soc)>=5],['Frequent Flyer','Take 10 flights.',()=>S.lv22&&S.lv22.trips>=10],['Pet Collector+','Own 5 pets at once.',()=>S.lv22&&S.lv22.pets.length>=5],['Entrepreneur','Open a business.',()=>S.lv22&&S.lv22.biz.length>=1],['Business Tycoon','Earn $1,000,000 from businesses.',()=>S.lv22&&S.lv22.bizEarned>=1e6]].forEach(a=>{if(!achievementNames.some(x=>x[0]===a[0]))achievementNames.push(a);});
 const _render=window.render;
 window.render=function(){init();_render();PAGES.forEach(([id,l,f])=>{const p=q(id);if(!p||!p.classList.contains('active'))return;const el=q(id+'_c');if(!el)return;try{el.innerHTML=f();}catch(e){console.warn(l,e);el.innerHTML='<div class="card muted">This page hit an error: '+E(String(e&&e.message||e))+'</div>';}});};
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -12731,9 +12776,9 @@ const _render=window.render;
 window.render=function(){
  init();if(S.lv22&&Array.isArray(S.lv22.pets))S.pets=S.lv22.pets.length;
  _render();
- try{hideOld();badge();socHook();mainPage();}catch(e){console.warn('v23 render',e);}
+ try{hideOld();if(LV_ACTIVE('dashboard'))badge();socHook();mainPage();}catch(e){console.warn('v23 render',e);}
 };
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -12801,7 +12846,7 @@ window.render=function(){
  _render.apply(this,arguments);
  try{inject();}catch(e){console.warn('rent all',e);}
 };
-render();
+lvBootRender();
 })();
 </script>
 
@@ -12983,9 +13028,9 @@ const _render=window.render;
 window.render=function(){
  guard();init();
  _render.apply(this,arguments);
- try{mountUI();settingsCard();pGC();}catch(e){console.warn('v24 render',e);}
+ try{mountUI();if(LV_ACTIVE('settings'))settingsCard();pGC();}catch(e){console.warn('v24 render',e);}
 };
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -13134,11 +13179,11 @@ function pCareer(){const L=S.lv25,ok=careerTracks.filter(t=>t.name!==S.careerTra
  return `<div class="card"><p>Current: <b>${S.career==='None'?'Unemployed':E(S.career)}</b> • Performance ${S.performance}% • Work mode: <b>${L.mode==='remote'?'Remote':'Office'}</b></p></div>`+grid([
  `<div class="card"><h3>📋 Performance review</h3><p class="muted">Great reviews give a raise; poor ones hurt.</p>${btn('Request '+U('rev')+'/1','LV25.review()','good',U('rev')>=1)}</div>`,
  `<div class="card"><h3>🔄 Switch career</h3><p class="muted">Change tracks without quitting first. You start at level 1 but keep up to 80% of your salary. Requirements still apply.</p><select id="lv25Trk">${ok.map(t=>`<option>${E(t.name)}</option>`).join('')}</select>${btn('Switch '+U('sw')+'/1','LV25.sw()','gold',U('sw')>=1)}</div>`,
- `<div class="card"><h3>🏡 Work mode</h3><p class="muted">Remote: +3 energy a year, −1 performance. Office: +1 performance.</p>${btn('Office','LV25.mode("office")',L.mode==='office'?'gold':'')}${btn('Remote','LV25.mode("remote")',L.mode==='remote'?'gold':'')}</div>`,
+ `<div class="card"><h3>🏡 Work mode</h3><p class="muted">Remote: +3 energy a year, −1 performance. Office: +1 performance.</p>${btn('Office',"LV25.mode('office')",L.mode==='office'?'gold':'')}${btn('Remote',"LV25.mode('remote')",L.mode==='remote'?'gold':'')}</div>`,
  `<div class="card"><h3>🌴 Paid time off</h3><p class="muted">Happiness +8, energy +12.</p>${btn('Take time off '+U('pto')+'/2','LV25.pto()','good',U('pto')>=2)}</div>`,
  `<div class="card"><h3>🎤 Conference ($1,500)</h3><p class="muted">Reputation, performance and networking.</p>${btn('Attend '+U('conf')+'/1','LV25.conf()','',U('conf')>=1)}</div>`]);}
 function pFriends(){const F=(S.friends||[]).map((f,i)=>({f,i})).sort((a,b)=>b.f.relationship-a.f.relationship).slice(0,15);
- return `<div class="card"><p class="muted">Your closest friends (top 15 of ${(S.friends||[]).length}). Each action works once per friend per year; trips are limited to 2 a year (${U('trip')}/2).</p></div>`+(F.length?grid(F.map(({f,i})=>`<div class="card"><h3>🧑‍🤝‍🧑 ${E(f.name)}</h3><div>❤️ <b>${f.relationship}%</b><div class="progress"><div style="width:${f.relationship}%"></div></div></div>${btn('💬 Text','LV25.fr('+i+',"t")','',U('f'+i+'t'))}${btn('🍽️ Dinner ($60)','LV25.fr('+i+',"d")','',U('f'+i+'d'))}${btn('🧳 Trip ($500)','LV25.fr('+i+',"x")','gold',U('f'+i+'x'))}${btn('🧠 Advice','LV25.fr('+i+',"a")','',U('f'+i+'a'))}</div>`)):'<div class="card muted">You have no friends yet. Make some on the Family page.</div>');}
+ return `<div class="card"><p class="muted">Your closest friends (top 15 of ${(S.friends||[]).length}). Each action works once per friend per year; trips are limited to 2 a year (${U('trip')}/2).</p></div>`+(F.length?grid(F.map(({f,i})=>`<div class="card"><h3>🧑‍🤝‍🧑 ${E(f.name)}</h3><div>❤️ <b>${f.relationship}%</b><div class="progress"><div style="width:${f.relationship}%"></div></div></div>${btn('💬 Text',"LV25.fr("+i+",'t')",'',U('f'+i+'t'))}${btn('🍽️ Dinner ($60)',"LV25.fr("+i+",'d')",'',U('f'+i+'d'))}${btn('🧳 Trip ($500)',"LV25.fr("+i+",'x')",'gold',U('f'+i+'x'))}${btn('🧠 Advice',"LV25.fr("+i+",'a')",'',U('f'+i+'a'))}</div>`)):'<div class="card muted">You have no friends yet. Make some on the Family page.</div>');}
 function pFin(){const R=S.lv25.rep.slice(-20).reverse(),all=S.lv25.rep,best=all.length?all.reduce((a,b)=>b.dn>a.dn?b:a):null,worst=all.length?all.reduce((a,b)=>b.dn<a.dn?b:a):null;
  return `<div class="card"><p class="muted">What happened to your money each year. Income counts salary, business, rent, dividends and similar earnings that the game tracks.</p>${best?`<p>Best year: <b>age ${best.a}</b> (${sm(best.dn)} net worth) • Worst year: <b>age ${worst.a}</b> (${sm(worst.dn)})</p>`:''}</div><div class="card" style="overflow-x:auto"><table><tr><th>Age</th><th>Income</th><th>Cash change</th><th>Net worth change</th></tr>${R.map(x=>`<tr><td>${x.a}</td><td>${money(x.inc)}</td><td class="${cc(x.dm)}">${sm(x.dm)}</td><td class="${cc(x.dn)}">${sm(x.dn)}</td></tr>`).join('')||'<tr><td colspan="4">Age up once to start the report.</td></tr>'}</table></div>`;}
 function pJournal(){return `<div class="card"><h2>📓 Write an entry</h2><textarea id="lv25Note" rows="3" maxlength="300" placeholder="What is on your mind this year?" style="width:100%;background:#0b111a;color:#fff;border:1px solid #334155;border-radius:7px;padding:10px"></textarea>${btn('Save entry','LV25.note()','good')}</div>`+(S.lv25.notes.map((n,i)=>`<div class="news"><b>Age ${n.a}</b> ${btn('🗑️','LV25.del('+i+')','danger')}<br>${E(n.t)}</div>`).join('')||'<p class="muted">No entries yet.</p>');}
@@ -13161,11 +13206,7 @@ function disp(){try{const d=JSON.parse(localStorage.getItem('lv25disp'));if(d&&t
 function applyDisp(){const d=disp(),b=document.body;b.classList.toggle('lv25-s',d.z==='s');b.classList.toggle('lv25-l',d.z==='l');b.classList.toggle('lv25-c',d.c);}
 function dispCard(){const s=q('settings');if(!s)return;let c=q('lv25Disp');if(!c){c=document.createElement('div');c.id='lv25Disp';c.className='card';s.appendChild(c);}
  const d=disp();c.innerHTML=`<h2>🖥️ Display</h2><p class="muted">Text size and layout density (saved in this browser).</p>${btn('Small text',"LV25.disp('z','s')",d.z==='s'?'gold':'')}${btn('Normal',"LV25.disp('z','n')",d.z==='n'?'gold':'')}${btn('Large text',"LV25.disp('z','l')",d.z==='l'?'gold':'')}${btn('Compact layout: '+(d.c?'ON':'OFF'),"LV25.disp('c')",d.c?'good':'')}`;}
-/* autosave toggle: really turn autosave off (manual Save still works) */
-const _si=Storage.prototype.setItem;
-Storage.prototype.setItem=function(k){try{if(k===SAVE_KEY&&!window.__lvManual&&S&&S.age>0&&((S.v5&&S.v5.settings&&S.v5.settings.autosave===false)||(S.settings&&S.settings.autosave===false)))return;}catch(e){}return _si.apply(this,arguments);};
-const _sg=window.saveGame;
-window.saveGame=function(){window.__lvManual=true;try{return _sg.apply(this,arguments);}finally{window.__lvManual=false;}};
+/* autosave handled directly by __LVSAVE_NOW and saveGame() */
 /* compact mode setting from the old settings page */
 function syncCompact(){if(S.settings&&S.settings.compactMode)document.body.classList.add('lv25-c');else if(!disp().c)document.body.classList.remove('lv25-c');}
 /* friends capped at 100 */
@@ -13176,12 +13217,12 @@ function capFriends(){const F=S.friends;if(Array.isArray(F)&&F.length>100){const
 const _render=window.render;
 window.render=function(){
  init();capFriends();_render.apply(this,arguments);
- try{alerts();dispCard();syncCompact();
+ try{if(LV_ACTIVE('dashboard'))alerts();if(LV_ACTIVE('settings'))dispCard();syncCompact();
   PAGES.forEach(([id,l,f])=>{const p=q(id);if(!p||!p.classList.contains('active'))return;const el=q(id+'_c');if(!el)return;const a=document.activeElement;if(a&&el.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return;
    try{el.innerHTML=f();}catch(e){console.warn(l,e);el.innerHTML='<div class="card muted">This page hit an error: '+E(String(e&&e.message||e))+'</div>';}});
  }catch(e){console.warn('v25 render',e);}
 };
-applyDisp();init();render();
+applyDisp();init();lvBootRender();
 })();
 </script>
 
@@ -13215,18 +13256,7 @@ applyDisp();init();render();
 'use strict';
 if(window.__LV26)return;window.__LV26=1;
 
-/* =========================================================
-   0. ROOT REPAIR v2: onclick="fn(0,"t")" -> onclick="fn(0,'t')"
-   ========================================================= */
-(function(){
- const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
- if(!d||!d.set||window.__LV26Q)return;window.__LV26Q=1;
- const re=/onclick="([\w.$]+\([^>]*?)\)"(?=[\s>])/g;
- Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,
-  set:function(v){
-   if(typeof v==='string'&&v.indexOf('onclick="')>-1)v=v.replace(re,(m,a)=>'onclick="'+a.replace(/"/g,"'")+')"');
-   d.set.call(this,v);}});
-})();
+/* inline quote fixes applied directly to source templates */
 
 /* ---------------- helpers ---------------- */
 const q=id=>document.getElementById(id),E=escapeHTML,r=rand,pick=a=>a[r(0,a.length-1)];
@@ -13629,7 +13659,7 @@ window.render=function(){
   if(p&&el&&p.classList.contains('active')&&!guard(el))el.innerHTML=pJobs();
  }catch(e){console.warn('v26 render',e);}
 };
-init();render();
+init();lvBootRender();
 })();
 </script>
 
@@ -13658,7 +13688,7 @@ function spark(a,w,h,col){if(!a||a.length<2)return'';const mn=Math.min(...a),mx=
 /* ============================== DATA ============================== */
 const K=['pros','emp','aff','infra','hc','edu','saf','env','biz','trans','tech'];
 const KL={pros:'💰 Prosperity',emp:'💼 Employment',aff:'🏠 Affordability',infra:'🏗️ Infrastructure',hc:'🏥 Healthcare',edu:'🎓 Education',saf:'🛡️ Safety',env:'🌿 Environment',biz:'🏢 Business',trans:'🚆 Transport',tech:'💻 Technology'};
-const CD=[['Singapore','🇸🇬','Singapore',5900000,[92,96,57,98,94,95,97,88,90,96,92]],['Tokyo','🇯🇵','Japan',14000000,[90,95,50,97,95,92,95,70,88,98,95]],['London','🇬🇧','United Kingdom',9000000,[86,93,40,90,85,92,78,72,87,90,88]],['New York','🇺🇸','United States',8300000,[90,92,35,85,80,88,70,65,92,82,89]],['San Francisco','🌉','United States',870000,[91,94,25,82,82,90,62,70,90,75,98]],['Berlin','🇩🇪','Germany',3700000,[78,92,60,86,88,88,80,80,75,88,80]],['Sydney','🇦🇺','Australia',5300000,[84,94,45,87,90,90,85,78,78,80,82]],['Dubai','🇦🇪','UAE',3500000,[85,97,55,92,86,80,94,55,86,85,84]],['Mumbai','🇮🇳','India',24000000,[78,89,64,79,75,82,76,61,80,70,74]],['Toronto','🇨🇦','Canada',2900000,[82,92,48,86,90,90,85,80,78,82,84]],['Paris','🇫🇷','France',2200000,[85,90,40,90,88,90,76,72,80,92,84]],['Lisbon','🇵🇹','Portugal',550000,[68,88,62,76,80,78,86,82,66,72,70]],['Bangkok','🇹🇭','Thailand',10500000,[66,93,68,72,76,70,72,52,72,72,66]],['Cape Town','🇿🇦','South Africa',4600000,[58,72,66,62,66,64,48,70,60,58,56]]];
+const CD=[['Singapore','🇸🇬','Singapore',5900000,[92,96,57,98,94,95,97,88,90,96,92]],['Tokyo','������🇵','Japan',14000000,[90,95,50,97,95,92,95,70,88,98,95]],['London','🇬🇧','United Kingdom',9000000,[86,93,40,90,85,92,78,72,87,90,88]],['New York','🇺🇸','United States',8300000,[90,92,35,85,80,88,70,65,92,82,89]],['San Francisco','🌉','United States',870000,[91,94,25,82,82,90,62,70,90,75,98]],['Berlin','🇩🇪','Germany',3700000,[78,92,60,86,88,88,80,80,75,88,80]],['Sydney','🇦🇺','Australia',5300000,[84,94,45,87,90,90,85,78,78,80,82]],['Dubai','🇦🇪','UAE',3500000,[85,97,55,92,86,80,94,55,86,85,84]],['Mumbai','🇮🇳','India',24000000,[78,89,64,79,75,82,76,61,80,70,74]],['Toronto','🇨🇦','Canada',2900000,[82,92,48,86,90,90,85,80,78,82,84]],['Paris','🇫🇷','France',2200000,[85,90,40,90,88,90,76,72,80,92,84]],['Lisbon','🇵🇹','Portugal',550000,[68,88,62,76,80,78,86,82,66,72,70]],['Bangkok','🇹🇭','Thailand',10500000,[66,93,68,72,76,70,72,52,72,72,66]],['Cape Town','🇿🇦','South Africa',4600000,[58,72,66,62,66,64,48,70,60,58,56]]];
 const SEC=['Technology','Energy','Healthcare','Financials','Consumer','Industrials','Real Estate','Materials','Entertainment','Utilities'];
 const BETA={Technology:1.6,Industrials:1.3,'Real Estate':1.2,Financials:1.2,Entertainment:1.2,Materials:1.1,Energy:1,Consumer:.5,Healthcare:.3,Utilities:.2};
 const SYM={Technology:['NOVA','CHIP','QBIT','CLDX','CYBR'],Energy:['GRNX','SOLR','OILX'],Healthcare:['MEDI','BIOG','PHAR'],Financials:['BANK','INSU','PAYX'],Consumer:['FOOD','LUXE','BREW','SHOP','AGRI'],Industrials:['AERO','AUTO','SPCE','RAIL','ROBO','SHIP'],'Real Estate':['HOME','TOWR'],Materials:['GOLD','LITH','STEL'],Entertainment:['GAME','STRM','SPRT'],Utilities:['UTIL','WATR','TELC']};
@@ -13950,12 +13980,12 @@ function page(){const p=q('v27_world'),el=q('v27_world_c');if(!p||!el||!p.classL
  let b;try{b=(BODY[L.tab]||tOv)();}catch(e){console.warn(e);b='<div class="card muted">This tab hit an error.</div>';}
  el.innerHTML=`<div>${TABS.map(t=>btn(t[1],`LV27.tab('${t[0]}')`,L.tab===t[0]?'gold':'')).join('')}</div><br>${b}`;}
 function inject(){
- const card=(sec,id,html)=>{const s=q(sec);if(!s)return;let e=q(id);if(!e){e=document.createElement('div');e.id=id;e.className='card';s.appendChild(e);}e.innerHTML=html;};
+ const card=(sec,id,html)=>{const s=q(sec);if(!s||!s.classList.contains('active'))return;let e=q(id);if(!e){e=document.createElement('div');e.id=id;e.className='card';s.appendChild(e);}e.innerHTML=html;};
  const L=S.lv27,p=pc(),W=L.world;
- card('dashboard','lv27Dash',`<h2>🌐 World Pulse</h2><div class="grid"><div class="stat"><small>Global outlook</small><strong>${W.out}</strong></div><div class="stat"><small>Growth</small><strong>${W.g}%</strong></div><div class="stat"><small>${p.fl} ${E(p.n)} employment</small><strong>${Math.round(p.s.emp)}%</strong></div><div class="stat"><small>Standing</small><strong>${Math.round(L.stand)}</strong></div></div><p class="muted">${L.news.slice(0,2).map(n=>E(n.t)).join('<br>')}</p>${btn('Open World Pulse','LV27.go(\'ov\')','gold')}`);
- card('v7_city','lv27City',`<h2>🌐 City Profile & Compare</h2><p class="muted">Live stats, rankings and development projects for every city.</p>${btn('Open city profiles','LV27.go(\'ci\')','gold')}${btn('City projects','LV27.go(\'pr\')')}`);
- card('v25_friends','lv27Npc',`<h2>🌐 Contacts' lives</h2>${L.npcs.filter(n=>n.log.length).slice(0,5).map(n=>`<div class="news">${E(n.log[0].t)}</div>`).join('')||'<p class="muted">Updates appear each year.</p>'}${btn('See everyone','LV27.go(\'np\')')}`);
- card('dynasty','lv27Dyn',`<h2>🌐 Dynasty reputation: ${dynRep().tot}</h2>${btn('Family tree & businesses','LV27.go(\'dy\')','gold')}`);
+ if(LV_ACTIVE('dashboard'))card('dashboard','lv27Dash',`<h2>🌐 World Pulse</h2><div class="grid"><div class="stat"><small>Global outlook</small><strong>${W.out}</strong></div><div class="stat"><small>Growth</small><strong>${W.g}%</strong></div><div class="stat"><small>${p.fl} ${E(p.n)} employment</small><strong>${Math.round(p.s.emp)}%</strong></div><div class="stat"><small>Standing</small><strong>${Math.round(L.stand)}</strong></div></div><p class="muted">${L.news.slice(0,2).map(n=>E(n.t)).join('<br>')}</p>${btn('Open World Pulse','LV27.go(\'ov\')','gold')}`);
+ if(LV_ACTIVE('v7_city'))card('v7_city','lv27City',`<h2>🌐 City Profile & Compare</h2><p class="muted">Live stats, rankings and development projects for every city.</p>${btn('Open city profiles','LV27.go(\'ci\')','gold')}${btn('City projects','LV27.go(\'pr\')')}`);
+ if(LV_ACTIVE('v25_friends'))card('v25_friends','lv27Npc',`<h2>🌐 Contacts' lives</h2>${L.npcs.filter(n=>n.log.length).slice(0,5).map(n=>`<div class="news">${E(n.log[0].t)}</div>`).join('')||'<p class="muted">Updates appear each year.</p>'}${btn('See everyone','LV27.go(\'np\')')}`);
+ if(LV_ACTIVE('dynasty'))card('dynasty','lv27Dyn',`<h2>🌐 Dynasty reputation: ${dynRep().tot}</h2>${btn('Family tree & businesses','LV27.go(\'dy\')','gold')}`);
 }
 (function mount(){const main=document.querySelector('main.main'),side=document.querySelector('.sidebar');if(!main||!side||q('v27_world'))return;
  const anc=[...side.querySelectorAll('.nav')].find(x=>(x.getAttribute('onclick')||'').includes("'settings'"))||null;
@@ -13967,9 +13997,9 @@ const L7=()=>S.lv27;
 
 const _render=window.render;
 window.render=function(){init();_render.apply(this,arguments);try{inject();page();}catch(e){console.warn('v27 render',e);}};
-init();render();
+init();lvBootRender();
 })();
-</script>    
+</script>
 
 <script>
 (function(){
@@ -14071,30 +14101,39 @@ function settleOldWeather(){
  }
  keep(L.weatherHistory,w,20);
 }
+function hash28(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mul28(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function yearUpdate(){
  init();
  const L=S.lv28,age=Number(S.age)||0;
  if(L.lastAge===age)return;
- settleOldWeather();
- if(L.festival){
-  const old=copy(L.festival);
-  if(!old.done)old.result='The fair ended without a visit.';
-  keep(L.festivalHistory,old,20);
+ const real=Math.random;
+ const seedStr=((S.lv14&&S.lv14.id)||'x')+'|28|'+((S.lv21&&S.lv21.salt)||0)+'|'+age;
+ Math.random=mul28(hash28(seedStr));
+ try{
+  settleOldWeather();
+  if(L.festival){
+   const old=copy(L.festival);
+   if(!old.done)old.result='The fair ended without a visit.';
+   keep(L.festivalHistory,old,20);
+  }
+  if(L.media.pending){
+   const old=copy(L.media.pending);
+   old.response='No comment';
+   old.result='The story faded without a public response.';
+   keep(L.media.history,old,20);
+   L.media.pending=null;
+  }
+  L.lastAge=age;
+  const season=seasonName(),city=cityName();
+  const wx=pickWeather();
+  L.weather={year:gameYear(),age:age,city:city,season:season,id:wx.id,icon:wx.icon,name:wx.name,desc:wx.desc,hazard:!!wx.hazard,cost:wx.cost||0,unpreparedCost:wx.unpreparedCost||0,resolved:!wx.hazard,settled:false,response:''};
+  const fair=FAIRS[season][Math.floor(Math.random()*FAIRS[season].length)];
+  L.festival={year:gameYear(),age:age,city:city,season:season,name:fair[0],desc:fair[1],done:false,choice:'',result:''};
+  createMediaStory();
+ }finally{
+  Math.random=real;
  }
- if(L.media.pending){
-  const old=copy(L.media.pending);
-  old.response='No comment';
-  old.result='The story faded without a public response.';
-  keep(L.media.history,old,20);
-  L.media.pending=null;
- }
- L.lastAge=age;
- const season=seasonName(),city=cityName();
- const wx=pickWeather();
- L.weather={year:gameYear(),age:age,city:city,season:season,id:wx.id,icon:wx.icon,name:wx.name,desc:wx.desc,hazard:!!wx.hazard,cost:wx.cost||0,unpreparedCost:wx.unpreparedCost||0,resolved:!wx.hazard,settled:false,response:''};
- const fair=FAIRS[season][Math.floor(Math.random()*FAIRS[season].length)];
- L.festival={year:gameYear(),age:age,city:city,season:season,name:fair[0],desc:fair[1],done:false,choice:'',result:''};
- createMediaStory();
 }
 function button(label,action,kind,disabled){
  return '<button type="button" class="action '+attr(kind||'')+'" onclick="'+attr(action)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
@@ -14185,11 +14224,11 @@ function upsert(parent,id,html,afterId){
 function inject(){
  init();
  const dash=byId('dashboard');
- if(dash)upsert(dash,'lv28WeatherSummary',weatherSummary(),'lv27Dash');
+ if(dash&&dash.classList.contains('active'))upsert(dash,'lv28WeatherSummary',weatherSummary(),'lv27Dash');
  const social=byId('social');
- if(social)upsert(social,'lv28MediaCard',mediaHtml());
+ if(social&&social.classList.contains('active'))upsert(social,'lv28MediaCard',mediaHtml());
  const activities=byId('activities');
- if(activities)upsert(activities,'lv28FestivalCard',festivalHtml());
+ if(activities&&activities.classList.contains('active'))upsert(activities,'lv28FestivalCard',festivalHtml());
  const world=byId('v27_world'),worldBody=byId('v27_world_c');
  if(world&&worldBody&&world.classList.contains('active')&&S.lv27&&S.lv27.tab==='ov')
   upsert(worldBody,'lv28WeatherDetail',weatherHtml());
@@ -14305,7 +14344,33 @@ window.render=function(){
 };
 init();mountStyle();
 try{if(!S.dead)yearUpdate();}catch(e){console.warn('V28 initial setup',e);}
-render();
+lvBootRender();
+})();
+(function(){
+'use strict';
+const _outerRender=window.render;
+window.render=function(){
+ if(window.__LV_BOOTING){window.__LV_METRICS.skippedBootRenders++;return;}
+ if(window.__LV_BATCH_DEPTH>0){window.__LV_RENDER_QUEUED=true;window.__LV_METRICS.batchedSkips++;return;}
+ window.__LV_METRICS.totalRenders++;
+ return _outerRender.apply(this,arguments);
+};
+const _outerAgeUp=window.ageUp;
+window.ageUp=function(){
+ window.__LV_METRICS.ageUpCalls++;
+ window.__LV_BATCH_DEPTH++;
+ try{return _outerAgeUp.apply(this,arguments);}
+ finally{
+  --window.__LV_BATCH_DEPTH;
+  if(window.__LV_BATCH_DEPTH===0&&window.__LV_RENDER_QUEUED){
+   window.__LV_RENDER_QUEUED=false;
+   window.render();
+  }
+ }
+};
+window.__LV_BOOTING=false;
+window.render();
+if(typeof window.__LVSAVE_NOW==='function')window.__LVSAVE_NOW();
 })();
 </script>
 </body>
