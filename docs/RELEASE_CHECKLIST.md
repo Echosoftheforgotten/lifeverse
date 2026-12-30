@@ -1,5 +1,6 @@
 # Release checklist
 
+- [ ] Bump the visible application version for every release/update and keep the README and CHANGELOG version references in sync.
 - [ ] Confirm the application version label and release notes.
 - [ ] Run `node --test tests/*.test.cjs` on Node.js 22 and 24.
 - [ ] Open the page in a current Chromium-based browser and Firefox.
