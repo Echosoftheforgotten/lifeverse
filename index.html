@@ -339,7 +339,7 @@ input,select{
 <div class="logo">🌎 <span>LIFEVERSE</span></div>
 <div>
 <div class="money">$<span id="topMoney">495</span></div>
-<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v28 • Ultimate Expansion</small>
+<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v29 • Ultimate Expansion</small>
 </div>
 </div>
 </header>
@@ -14422,6 +14422,16 @@ function labelSW(x){return Number(x.rel)>=70?'Friend':Number(x.rel)<=25?'Rival':
 function renderSchoolSW(){
  const status=elSW('schoolStatus'),mates=elSW('classmates'),teachers=elSW('teachers');
  if(!status||!mates||!teachers)return;
+ if(Number(S.age)>=18){
+  const L=schoolStateSW();
+  status.innerHTML='<h2>🎓 Not in school anymore</h2><p>School ended at age 18. Your school years are complete.</p><p>Final academic skill: <b>'+Math.round(Number(S.academic)||0)+'%</b> • Final grade: <b>'+escSW(S.grades||'D')+'</b></p>';
+  mates.innerHTML='<p class="muted">You are no longer attending classes. Your former classmates and the relationships you built remain in your life history.</p>';
+  teachers.innerHTML='<p class="muted">Your school years with these teachers have ended. School activities and teacher interactions are no longer active.</p>';
+  let oldLog=elSW('schoolRecentMoments');
+  if(!oldLog){oldLog=document.createElement('div');oldLog.id='schoolRecentMoments';oldLog.className='card';teachers.insertAdjacentElement('afterend',oldLog);}
+  oldLog.innerHTML='<h3>📒 School memories</h3>'+(L.log.length?L.log.slice(0,8).map(x=>'<div class="news"><b>'+escSW(x.year)+'</b> • '+escSW(x.text)+'</div>').join(''):'<p class="muted">Your school years are complete.</p>');
+  return;
+ }
  if(Number(S.age)<5){status.innerHTML='<h2>👶 Not Yet in School</h2><p>School starts at age 5.</p>';mates.innerHTML='None yet.';teachers.innerHTML='None yet.';const old=elSW('schoolRecentMoments');if(old)old.remove();return;}
  const L=schoolStateSW(),friends=S.classmates.filter(x=>Number(x.rel)>=70).length,rivals=S.classmates.filter(x=>Number(x.rel)<=25).length;
  status.innerHTML='<h2>🏫 School Year '+(Number(S.age)-4)+'</h2><p>Grades: <b>'+escSW(S.grades||'D')+'</b> • Academic Skill: <b>'+Math.round(Number(S.academic)||0)+'%</b></p>'+
