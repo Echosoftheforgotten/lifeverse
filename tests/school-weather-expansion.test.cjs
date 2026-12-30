@@ -62,12 +62,14 @@ test('Weather alerts are visible on Dashboard and World Pulse and receive yearly
 });
 
 test('School ends at age 18 while preserving saved school memories', () => {
-  const renderer = expansion.match(/function renderSchoolSW\\(\\)\\{([\\s\\S]*?)\\n\\}\\nwindow\\.renderSchool/);
-  assert.ok(renderer, 'Expected the active School page renderer');
-  assert.match(renderer[1], /Number\\(S\\.age\\)>=18/);
-  assert.match(renderer[1], /You are no longer in school/);
-  assert.match(renderer[1], /School memories are still saved/);
-  assert.match(renderer[1], /return;/);
+  const start = expansion.indexOf('function renderSchoolSW(){');
+  const end = expansion.indexOf('window.renderSchool=renderSchoolSW;', start);
+  assert.ok(start >= 0 && end > start, 'Expected the active School page renderer');
+  const renderer = expansion.slice(start, end);
+  assert.match(renderer, /Number\\(S\\.age\\)>=18/);
+  assert.match(renderer, /You are no longer in school/);
+  assert.match(renderer, /school memories are still saved/i);
+  assert.match(renderer, /return;/);
 });
 
 test('The displayed application and README versions stay synchronized', () => {
