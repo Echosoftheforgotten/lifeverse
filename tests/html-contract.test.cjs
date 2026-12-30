@@ -14,4 +14,5 @@ test('LifeVerse provides a valid HTML document shell', () => {
   assert.match(html, /<header\b/i);
   assert.match(html, /<main\b/i);
   assert.match(html, /<aside\b/i);
+  assert.doesNotMatch(html, /\}\s*\.\s*<\/style>/i, 'stylesheet must not end with an isolated selector token');
 });
