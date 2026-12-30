@@ -339,7 +339,7 @@ input,select{
 <div class="logo">🌎 <span>LIFEVERSE</span></div>
 <div>
 <div class="money">$<span id="topMoney">495</span></div>
-<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v28 • Ultimate Expansion</small>
+<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v29 • School & Community Expansion</small>
 </div>
 </div>
 </header>
@@ -14423,6 +14423,15 @@ function renderSchoolSW(){
  const status=elSW('schoolStatus'),mates=elSW('classmates'),teachers=elSW('teachers');
  if(!status||!mates||!teachers)return;
  if(Number(S.age)<5){status.innerHTML='<h2>👶 Not Yet in School</h2><p>School starts at age 5.</p>';mates.innerHTML='None yet.';teachers.innerHTML='None yet.';const old=elSW('schoolRecentMoments');if(old)old.remove();return;}
+ if(Number(S.age)>=18){
+  status.innerHTML='<h2>🎓 You are no longer in school</h2><p>Your school years have ended. Your school memories are still saved.</p>';
+  mates.innerHTML='<p class="muted">You are no longer attending school.</p>';
+  teachers.innerHTML='<p class="muted">Your teachers are part of your school history.</p>';
+  let old=elSW('schoolRecentMoments');if(!old){old=document.createElement('div');old.id='schoolRecentMoments';old.className='card';teachers.insertAdjacentElement('afterend',old);}
+  const history=S.schoolLife&&Array.isArray(S.schoolLife.log)?S.schoolLife.log:[];
+  old.innerHTML='<h3>📒 School memories</h3>'+(history.length?history.slice(0,8).map(x=>'<div class="news"><b>'+escSW(x.year)+'</b> • '+escSW(x.text)+'</div>').join(''):'<p class="muted">No school memories were recorded.</p>');
+  return;
+ }
  const L=schoolStateSW(),friends=S.classmates.filter(x=>Number(x.rel)>=70).length,rivals=S.classmates.filter(x=>Number(x.rel)<=25).length;
  status.innerHTML='<h2>🏫 School Year '+(Number(S.age)-4)+'</h2><p>Grades: <b>'+escSW(S.grades||'D')+'</b> • Academic Skill: <b>'+Math.round(Number(S.academic)||0)+'%</b></p>'+
  '<div class="grid"><div class="stat"><small>School friendships</small><strong>'+friends+'</strong></div><div class="stat"><small>Rivalries</small><strong>'+rivals+'</strong></div><div class="stat"><small>School reputation</small><strong>'+Math.round(L.schoolReputation)+'/100</strong></div><div class="stat"><small>Conflicts this year</small><strong>'+L.conflictsThisYear+'/3</strong></div></div>'+
