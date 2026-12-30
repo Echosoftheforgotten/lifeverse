@@ -5037,7 +5037,8 @@ const gb=document.getElementById("dashGeneration"); if(gb) gb.textContent=`Gen $
 
 checkAchievements();
 if(LV_ACTIVE("careers"))renderCareers();
-if(LV_ACTIVE("education")){renderUniversities();renderSchool();}
+if(LV_ACTIVE("education"))renderUniversities();
+if(LV_ACTIVE("school"))renderSchool();
 if(LV_ACTIVE("family"))renderFamily();
 if(LV_ACTIVE("dynasty"))renderDynasty();
 if(LV_ACTIVE("assets"))renderAssets();
