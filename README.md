@@ -1,5 +1,6 @@
 # LifeVerse
 
+**Copyright (c) 2026 LifeVerse. All rights reserved.**
 **LIFEVERSE v28 · Ultimate Expansion**
 
 LifeVerse is a browser-based life simulation. It lets players create a character and progress through a simulated life with activities such as education, work, relationships, family, money, goals, events, and long-term legacy systems.
