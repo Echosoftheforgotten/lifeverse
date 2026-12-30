@@ -14470,7 +14470,7 @@ window.fightClassmate=function(i){
  L.conflictsThisYear++;
  const others=S.classmates.filter(x=>x!==target).slice().sort(()=>Math.random()-.5);
  const groupSize=chanceSW(64)?randSW(1,Math.min(4,others.length)):0,joined=others.slice(0,groupSize),supporters=[],opposition=[],mediators=[];
- joined.forEach(person=>{const n=randSW(1,100);if(n<=42){const before=person.rel;person.rel=capSW(person.rel+randSW(6,12),0,100);supporters.push(person.name+(before<70&&person.rel>=70?' (became a friend)':''));}else if(n<=80){person.rel=capSW(person.rel-randSW(5,11),0,100);opposition.push(person.name);}else{person.rel=capSW(person.rel+randSW(0,3),0,100);mediators.push(person.name);}});
+ joined.forEach(person=>{const n=randSW(1,100);if(n<=42){const before=person.rel;person.rel=capSW(person.rel+randSW(12,24),0,100);supporters.push(person.name+(before<70&&person.rel>=70?' (became a friend)':''));}else if(n<=80){person.rel=capSW(person.rel-randSW(5,11),0,100);opposition.push(person.name);}else{person.rel=capSW(person.rel+randSW(0,3),0,100);mediators.push(person.name);}});
  let targetReaction='';if(chanceSW(24)&&target.rel>=35){target.rel=capSW(target.rel+randSW(4,9),0,100);targetReaction=' '+target.name+' unexpectedly respected you more afterward.';}else{target.rel=capSW(target.rel-randSW(7,18),0,100);targetReaction=' '+target.name+' became more distant.';}
  const teacher=chanceSW(38),balance=supporters.length-opposition.length;
  L.schoolReputation=capSW(L.schoolReputation+balance,0,100);S.reputation=capSW((Number(S.reputation)||0)+Math.sign(balance),0,100);
