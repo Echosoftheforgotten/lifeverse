@@ -30,7 +30,7 @@ test('Schoolyard conflicts have variable group reactions, not automatic detentio
   assert.match(fight, /supporters/);
   assert.match(fight, /opposition/);
   assert.match(fight, /mediators/);
-  assert.match(fight, /teacherSteppedIn/);
+  assert.match(fight, /teacherIntervened/);
   assert.doesNotMatch(fight, /detention|caught|automatic punishment/i);
 });
 
@@ -58,7 +58,7 @@ test('Weather alerts are visible on Dashboard and World Pulse and receive yearly
   assert.match(expansion, /elSW\('v27_world'\)/);
   assert.match(expansion, /window\.randomLifeEvent=function/);
   assert.match(expansion, /Community follow-up:/);
-  assert.match(expansion, /archived\.outcome=outcome/);
+  assert.match(expansion, /old\.outcome=outcome/);
 });
 
 test('New state is lazily initialized so existing saves remain loadable', () => {
