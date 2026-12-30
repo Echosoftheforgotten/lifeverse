@@ -2,9 +2,9 @@
 
 **Copyright (c) 2026 LifeVerse. All rights reserved.**
 
-**LIFEVERSE v28 · Ultimate Expansion**
+**LIFEVERSE v29 · Ultimate Expansion**
 
-LifeVerse is a browser-based life simulation. It lets players create a character and progress through a simulated life with activities such as education, work, relationships, family, money, goals, events, and long-term legacy systems.
+LifeVerse is a browser-based life simulation. It lets players create a character and progress through a simulated life with activities such as education, work, relationships, family, money, goals, events, and long-term legacy systems. Regular school runs from age 5 through 17 and is marked complete at age 18; university and other education options remain separate.
 
 ## Run LifeVerse
 
@@ -51,5 +51,6 @@ GitHub Actions runs the suite on Node.js 22 and 24 for pushes and pull requests.
 - [Security](SECURITY.md)
 - [License and permissions](LICENSE)
 - [Documentation index](docs/README.md)
+- [Release notes](CHANGELOG.md)
 
 Use public issues for ordinary bugs and feature ideas. Never publish private save data or credentials. Report potential security vulnerabilities privately through the repository's GitHub Security reporting channel.
