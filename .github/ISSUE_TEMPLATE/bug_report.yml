@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible LifeVerse problem.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include private save files, personal information, passwords, or access tokens. Reproduce the issue with non-sensitive test data where possible.
+  - type: input
+    id: version
+    attributes:
+      label: LifeVerse version
+      description: Use the version shown in the application.
+      placeholder: "LIFEVERSE v28"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: "Browser/version and operating system"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Start a new life...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Share redacted console errors or screenshots only when they contain no private data.

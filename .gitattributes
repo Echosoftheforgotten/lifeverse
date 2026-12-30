@@ -1,0 +1,6 @@
+# Keep the existing Windows-style line endings for the single HTML application.
+/index.html text eol=crlf
+
+# Use stable LF endings for documentation and workflow files.
+*.md text eol=lf
+*.yml text eol=lf
