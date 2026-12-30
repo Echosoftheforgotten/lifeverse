@@ -61,6 +61,19 @@ test('Weather alerts are visible on Dashboard and World Pulse and receive yearly
   assert.match(expansion, /old\.outcome=outcome/);
 });
 
+test('School ends at age 18 while preserving saved school memories', () => {
+  const renderer = expansion.match(/function renderSchoolSW\\(\\)\\{([\\s\\S]*?)\\n\\}\\nwindow\\.renderSchool/);
+  assert.ok(renderer, 'Expected the active School page renderer');
+  assert.match(renderer[1], /Number\\(S\\.age\\)>=18/);
+  assert.match(renderer[1], /You are no longer in school/);
+  assert.match(renderer[1], /School memories are still saved/);
+  assert.match(renderer[1], /return;/);
+});
+
+test('The displayed application and README versions stay synchronized', () => {
+  assert.match(html, /LIFEVERSE v29 • School & Community Expansion/);
+});
+
 test('New state is lazily initialized so existing saves remain loadable', () => {
   assert.match(expansion, /if\(!S\.schoolLife\|\|typeof S\.schoolLife!=='object'\)S\.schoolLife=\{\}/);
   assert.match(expansion, /if\(!L\.community\|\|typeof L\.community!=='object'\)/);
