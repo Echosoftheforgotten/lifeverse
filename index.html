@@ -1368,6 +1368,7 @@ social:{
 
 classmates:null,
 teachers:null,
+schoolLife:null,
 
 goals:[],
 achievements:[],
@@ -14374,5 +14375,230 @@ window.render();
 if(typeof window.__LVSAVE_NOW==='function')window.__LVSAVE_NOW();
 })();
 </script>
+
+<script>
+(function(){
+'use strict';
+/* LIFEVERSE SCHOOL + WEATHER EXPANSION */
+if(window.__LV_SCHOOL_WEATHER_EXPANSION__)return;
+window.__LV_SCHOOL_WEATHER_EXPANSION__=true;
+const capSW=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
+const randSW=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const chanceSW=p=>Math.random()*100<p;
+const escSW=v=>typeof escapeHTML==='function'?escapeHTML(String(v==null?'':v)):String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yearSW=()=>Number(S.birthYear||2026)+Math.max(0,Number(S.age)||0);
+const elSW=id=>document.getElementById(id);
+
+function schoolStateSW(){
+ if(!Array.isArray(S.classmates))S.classmates=[];
+ const roster=['Emma','Liam','Sophia','Noah','Ava','Mason','Priya','Oliver'];
+ roster.forEach(name=>{if(!S.classmates.some(x=>x&&String(x.name).toLowerCase()===name.toLowerCase())&&S.classmates.length<12)S.classmates.push({name:name,rel:50});});
+ S.classmates=S.classmates.filter(x=>x&&typeof x==='object');
+ S.classmates.forEach((x,i)=>{if(!x.name)x.name='Classmate '+(i+1);x.rel=capSW(x.rel==null?50:x.rel,0,100);});
+ if(!Array.isArray(S.teachers))S.teachers=[{name:'Ms. Carter',rel:50},{name:'Mr. Brown',rel:50},{name:'Mrs. Wilson',rel:50}];
+ if(!S.schoolLife||typeof S.schoolLife!=='object')S.schoolLife={};
+ const L=S.schoolLife;
+ if(!Array.isArray(L.log))L.log=[];
+ if(!Array.isArray(L.conflicts))L.conflicts=[];
+ if(!Array.isArray(L.clubs))L.clubs=[];
+ if(!Number.isFinite(L.schoolReputation))L.schoolReputation=50;
+ if(!Number.isFinite(L.year))L.year=Number(S.age)||0;
+ if(L.year!==(Number(S.age)||0)){L.year=Number(S.age)||0;L.studySessions=0;L.eventUsed=false;L.projectUsed=false;L.clubUsed=false;L.conflictsThisYear=0;}
+ if(!Number.isFinite(L.studySessions))L.studySessions=0;
+ if(!Number.isFinite(L.conflictsThisYear))L.conflictsThisYear=0;
+ if(typeof L.eventUsed!=='boolean')L.eventUsed=false;
+ if(typeof L.projectUsed!=='boolean')L.projectUsed=false;
+ if(typeof L.clubUsed!=='boolean')L.clubUsed=false;
+ return L;
+}
+function schoolLogSW(message){
+ const L=schoolStateSW();L.log.unshift({year:yearSW(),text:String(message)});if(L.log.length>24)L.log.length=24;
+ if(typeof addEvent==='function')addEvent('🏫 '+message);
+}
+function schoolResultSW(title,message){if(typeof render==='function')render();if(typeof popup==='function')popup(title,'<p>'+escSW(message)+'</p>');}
+function gradeSW(){const a=Number(S.academic)||0;S.grades=a>=90?'A':a>=80?'B':a>=70?'C':a>=60?'D':'F';}
+function labelSW(x){return Number(x.rel)>=70?'Friend':Number(x.rel)<=25?'Rival':'Classmate';}
+
+function renderSchoolSW(){
+ const status=elSW('schoolStatus'),mates=elSW('classmates'),teachers=elSW('teachers');
+ if(!status||!mates||!teachers)return;
+ if(Number(S.age)<5){status.innerHTML='<h2>👶 Not Yet in School</h2><p>School starts at age 5.</p>';mates.innerHTML='None yet.';teachers.innerHTML='None yet.';const old=elSW('schoolRecentMoments');if(old)old.remove();return;}
+ const L=schoolStateSW(),friends=S.classmates.filter(x=>Number(x.rel)>=70).length,rivals=S.classmates.filter(x=>Number(x.rel)<=25).length;
+ status.innerHTML='<h2>🏫 School Year '+(Number(S.age)-4)+'</h2><p>Grades: <b>'+escSW(S.grades||'D')+'</b> • Academic Skill: <b>'+Math.round(Number(S.academic)||0)+'%</b></p>'+
+ '<div class="grid"><div class="stat"><small>School friendships</small><strong>'+friends+'</strong></div><div class="stat"><small>Rivalries</small><strong>'+rivals+'</strong></div><div class="stat"><small>School reputation</small><strong>'+Math.round(L.schoolReputation)+'/100</strong></div><div class="stat"><small>Conflicts this year</small><strong>'+L.conflictsThisYear+'/3</strong></div></div>'+
+ '<p class="muted">Relationships change through conversations, group work, events and conflicts. Other students may join a confrontation or take different sides.</p>'+
+ '<h3>📚 School activities</h3><div class="lv28-actions"><button class="action gold" onclick="schoolStudy()">📖 Study ('+L.studySessions+'/2)</button>'+
+ '<button class="action" onclick="schoolProject()" '+(L.projectUsed?'disabled':'')+'>🧪 Group project'+(L.projectUsed?' ✓':'')+'</button>'+
+ '<button class="action" onclick="schoolEvent()" '+(L.eventUsed?'disabled':'')+'>🎲 School event'+(L.eventUsed?' ✓':'')+'</button></div>'+
+ '<p><b>Clubs:</b> '+(L.clubs.length?L.clubs.map(escSW).join(', '):'Not in a club yet')+'</p><div class="lv28-actions">'+
+ ['Arts Club','Science Club','Sports Club','Music Club','Debate Club'].map(name=>'<button class="action" onclick="joinSchoolClub(&quot;'+name+'&quot;)" '+(L.clubs.indexOf(name)>=0||L.clubUsed?'disabled':'')+'>'+(L.clubs.indexOf(name)>=0?'✓ ':'+')+name+'</button>').join('')+'</div>';
+ mates.innerHTML=S.classmates.map((x,i)=>'<div class="card"><b>🧑 '+escSW(x.name)+'</b> <span class="badge">'+labelSW(x)+'</span><br>Relationship: <b>'+Math.round(x.rel)+'%</b><br>'+
+ '<button class="action" onclick="talkClassmate('+i+')">💬 Talk</button><button class="action" onclick="studyWithClassmate('+i+')">📚 Study together</button><button class="action danger" onclick="fightClassmate('+i+')">😡 Fight</button></div>').join('');
+ teachers.innerHTML=S.teachers.map((x,i)=>'<div class="card"><b>👨‍🏫 '+escSW(x.name)+'</b> <span class="badge">'+(Number(x.rel)>=70?'Supportive':Number(x.rel)<=25?'Strained':'Neutral')+'</span><br>Relationship: <b>'+Math.round(capSW(x.rel,0,100))+'%</b><br>'+
+ '<button class="action" onclick="talkTeacher('+i+')">💬 Talk</button><button class="action danger" onclick="disrespectTeacher('+i+')">😤 Disrespect</button></div>').join('');
+ let log=elSW('schoolRecentMoments');if(!log){log=document.createElement('div');log.id='schoolRecentMoments';log.className='card';teachers.insertAdjacentElement('afterend',log);}
+ log.innerHTML='<h3>📒 Recent school moments</h3>'+(L.log.length?L.log.slice(0,6).map(x=>'<div class="news"><b>'+escSW(x.year)+'</b> • '+escSW(x.text)+'</div>').join(''):'<p class="muted">Your school story will appear here as things happen.</p>')+
+ '<p class="muted">A fight does not have one fixed outcome: classmates may become closer, become rivals, stay out of it or try to calm things down.</p>';
+}
+window.renderSchool=renderSchoolSW;
+
+window.talkClassmate=function(i){
+ const L=schoolStateSW(),x=S.classmates[i];if(!x)return;const before=x.rel;x.rel=capSW(x.rel+randSW(4,10),0,100);
+ const msg='You had a good conversation with '+x.name+'. '+(before<70&&x.rel>=70?x.name+' now considers you a friend.':'Relationship is now '+Math.round(x.rel)+'%.');
+ L.schoolReputation=capSW(L.schoolReputation+1,0,100);schoolLogSW(msg);schoolResultSW('💬 Classmate conversation',msg);
+};
+window.studyWithClassmate=function(i){
+ const L=schoolStateSW(),x=S.classmates[i];if(!x)return;const gain=randSW(2,5),bond=randSW(4,9);
+ S.academic=capSW((Number(S.academic)||0)+gain,0,100);S.smarts=capSW((Number(S.smarts)||0)+randSW(1,3),0,100);S.energy=capSW((Number(S.energy)||0)-2,0,100);
+ x.rel=capSW(x.rel+bond,0,100);gradeSW();const msg='You and '+x.name+' studied together. Academic skill +'+gain+'; relationship +'+bond+'.';
+ schoolLogSW(msg);schoolResultSW('📚 Study together',msg);
+};
+window.talkTeacher=function(i){
+ const L=schoolStateSW(),t=S.teachers[i];if(!t)return;const rel=randSW(3,8);t.rel=capSW(t.rel+rel,0,100);let gain=0;
+ if(chanceSW(45)){gain=randSW(1,3);S.academic=capSW((Number(S.academic)||0)+gain,0,100);gradeSW();}
+ const msg='You spoke with '+t.name+'. Teacher relationship +'+rel+'.'+(gain?' Their advice improved academic skill by '+gain+'%.':'');
+ L.schoolReputation=capSW(L.schoolReputation+1,0,100);schoolLogSW(msg);schoolResultSW('👨‍🏫 Teacher conversation',msg);
+};
+window.disrespectTeacher=function(i){
+ const L=schoolStateSW(),t=S.teachers[i];if(!t)return;const loss=randSW(8,20);t.rel=capSW(t.rel-loss,0,100);L.schoolReputation=capSW(L.schoolReputation-randSW(1,4),0,100);
+ const n=randSW(1,4);let reply=n===1?t.name+' ignored the remark and carried on.':n===2?t.name+' challenged you to explain yourself in front of the class.':n===3?t.name+' asked to speak privately after the lesson.':t.name+' became less willing to offer extra help or recommend you for activities.';
+ const msg='You spoke disrespectfully to '+t.name+'. '+reply+' Teacher relationship -'+loss+'.';schoolLogSW(msg);schoolResultSW('😤 Teacher reaction',msg);
+};
+window.fightClassmate=function(i){
+ const L=schoolStateSW(),target=S.classmates[i];if(!target)return;
+ if(L.conflictsThisYear>=3){if(typeof popup==='function')popup('🏫 Too many incidents this year','The school has had enough disruption for now. Talk, study together or take part in activities instead.');return;}
+ L.conflictsThisYear++;
+ const others=S.classmates.filter(x=>x!==target).slice().sort(()=>Math.random()-.5);
+ const groupSize=chanceSW(64)?randSW(1,Math.min(4,others.length)):0,joined=others.slice(0,groupSize),supporters=[],opposition=[],mediators=[];
+ joined.forEach(person=>{const n=randSW(1,100);if(n<=42){const before=person.rel;person.rel=capSW(person.rel+randSW(12,24),0,100);supporters.push(person.name+(before<70&&person.rel>=70?' (became a friend)':''));}else if(n<=80){person.rel=capSW(person.rel-randSW(5,11),0,100);opposition.push(person.name);}else{person.rel=capSW(person.rel+randSW(0,3),0,100);mediators.push(person.name);}});
+ let targetReaction='';if(chanceSW(24)&&target.rel>=35){target.rel=capSW(target.rel+randSW(4,9),0,100);targetReaction=' '+target.name+' unexpectedly respected you more afterward.';}else{target.rel=capSW(target.rel-randSW(7,18),0,100);targetReaction=' '+target.name+' became more distant.';}
+ const teacher=chanceSW(38),balance=supporters.length-opposition.length;
+ L.schoolReputation=capSW(L.schoolReputation+balance,0,100);S.reputation=capSW((Number(S.reputation)||0)+Math.sign(balance),0,100);
+ S.energy=capSW((Number(S.energy)||0)-randSW(1,4),0,100);S.happiness=capSW((Number(S.happiness)||0)+Math.max(-4,Math.min(2,balance-1)),0,100);
+ let msg='A confrontation with '+target.name+' spread into a schoolyard commotion.';
+ msg+=joined.length?' '+joined.length+' other classmate(s) became involved.':' Most classmates stayed out of it.';
+ if(supporters.length)msg+=' '+supporters.join(', ')+' sided with you.';
+ if(opposition.length)msg+=' '+opposition.join(', ')+' sided with '+target.name+'.';
+ if(mediators.length)msg+=' '+mediators.join(', ')+' tried to calm everyone down.';
+ msg+=targetReaction+(teacher?' A teacher stepped in and separated everyone.':' The crowd eventually drifted away.');
+ const incident={year:yearSW(),target:target.name,joined:joined.map(x=>x.name),supporters:supporters.slice(),opposition:opposition.slice(),mediators:mediators.slice(),teacherIntervened:teacher,summary:msg};
+ L.conflicts.unshift(incident);if(L.conflicts.length>12)L.conflicts.length=12;schoolLogSW(msg);
+ if(typeof render==='function')render();
+ if(typeof popup==='function')popup('😵 The schoolyard got chaotic','<p>'+escSW(msg)+'</p><p><b>People involved:</b> '+(joined.length?joined.map(x=>escSW(x.name)).join(', '):'No one joined')+'</p><p><b>New friendships:</b> '+(supporters.filter(x=>x.indexOf('(became a friend)')>=0).length||'None this time')+'</p><p class="muted">Each classmate reacts individually. Another confrontation can turn out very differently.</p>');
+};
+window.schoolStudy=function(){
+ const L=schoolStateSW();if(L.studySessions>=2){if(typeof popup==='function')popup('📚 Study limit','You have completed two focused study sessions this school year.');return;}
+ L.studySessions++;const gain=randSW(3,6),smart=randSW(1,3);S.academic=capSW((Number(S.academic)||0)+gain,0,100);S.smarts=capSW((Number(S.smarts)||0)+smart,0,100);S.energy=capSW((Number(S.energy)||0)-randSW(2,5),0,100);gradeSW();
+ const msg='You completed a focused study session. Academic skill +'+gain+'; smarts +'+smart+'.';schoolLogSW(msg);schoolResultSW('📖 Study session',msg);
+};
+window.schoolProject=function(){
+ const L=schoolStateSW();if(L.projectUsed){if(typeof popup==='function')popup('🧪 Project completed','You have already completed a group project this school year.');return;}
+ L.projectUsed=true;const p=S.classmates[randSW(0,S.classmates.length-1)],gain=randSW(3,6);
+ S.academic=capSW((Number(S.academic)||0)+gain,0,100);S.creativity=capSW((Number(S.creativity)||0)+randSW(1,4),0,100);S.energy=capSW((Number(S.energy)||0)-3,0,100);
+ if(p)p.rel=capSW(p.rel+randSW(3,8),0,100);gradeSW();
+ const msg='You completed a group project with '+(p?p.name:'your classmates')+'. Academic skill +'+gain+' and teamwork improved.';schoolLogSW(msg);schoolResultSW('🧪 Group project',msg);
+};
+window.joinSchoolClub=function(name){
+ const L=schoolStateSW(),allowed=['Arts Club','Science Club','Sports Club','Music Club','Debate Club'];if(allowed.indexOf(name)<0||L.clubs.indexOf(name)>=0||L.clubUsed)return;
+ L.clubUsed=true;L.clubs.push(name);let effect='';
+ if(name==='Arts Club'){S.creativity=capSW((Number(S.creativity)||0)+4,0,100);effect='Creativity +4.';}
+ else if(name==='Science Club'){S.smarts=capSW((Number(S.smarts)||0)+4,0,100);S.academic=capSW((Number(S.academic)||0)+2,0,100);effect='Smarts +4 and academic skill +2.';}
+ else if(name==='Sports Club'){S.athleticSkill=capSW((Number(S.athleticSkill)||0)+4,0,100);effect='Athletic skill +4.';}
+ else if(name==='Music Club'){S.creativity=capSW((Number(S.creativity)||0)+2,0,100);S.happiness=capSW((Number(S.happiness)||0)+3,0,100);effect='Creativity +2 and happiness +3.';}
+ else{S.charisma=capSW((Number(S.charisma)||0)+3,0,100);S.academic=capSW((Number(S.academic)||0)+2,0,100);effect='Charisma +3 and academic skill +2.';}
+ gradeSW();L.schoolReputation=capSW(L.schoolReputation+2,0,100);const msg='You joined the '+name+'. '+effect;schoolLogSW(msg);schoolResultSW('🎒 School club joined',msg);
+};
+window.schoolEvent=function(){
+ const L=schoolStateSW();if(L.eventUsed){if(typeof popup==='function')popup('🎲 School event','You have already taken part in this year’s featured school event.');return;}L.eventUsed=true;
+ const events=[
+ ()=>{const n=randSW(3,6);S.academic=capSW((Number(S.academic)||0)+n,0,100);S.smarts=capSW((Number(S.smarts)||0)+2,0,100);gradeSW();return 'You did well in a surprise classroom quiz. Academic skill +'+n+'.';},
+ ()=>{S.athleticSkill=capSW((Number(S.athleticSkill)||0)+randSW(2,5),0,100);S.happiness=capSW((Number(S.happiness)||0)+3,0,100);return 'You took part in Sports Day and made a good impression.';},
+ ()=>{S.creativity=capSW((Number(S.creativity)||0)+randSW(2,5),0,100);L.schoolReputation=capSW(L.schoolReputation+2,0,100);return 'Your work was displayed at the school art showcase.';},
+ ()=>{const p=S.classmates[randSW(0,S.classmates.length-1)];if(p)p.rel=capSW(p.rel+randSW(4,9),0,100);S.academic=capSW((Number(S.academic)||0)+2,0,100);gradeSW();return 'You worked on a presentation with '+(p?p.name:'your class')+' and learned to collaborate.';},
+ ()=>{S.reputation=capSW((Number(S.reputation)||0)+2,0,100);S.happiness=capSW((Number(S.happiness)||0)+2,0,100);return 'You helped with a school fundraiser. Other students appreciated your effort.';},
+ ()=>{S.academic=capSW((Number(S.academic)||0)-2,0,100);S.energy=capSW((Number(S.energy)||0)-2,0,100);gradeSW();return 'You forgot an assignment. It affected your academic progress, but you can improve next year.';},
+ ()=>{S.charisma=capSW((Number(S.charisma)||0)+randSW(2,4),0,100);S.happiness=capSW((Number(S.happiness)||0)+2,0,100);return 'You took part in a school talent show and gained confidence.';}
+ ];
+ const msg=events[randSW(0,events.length-1)]();schoolLogSW(msg);schoolResultSW('🎲 School event',msg);
+};
+
+function weatherStateSW(){
+ if(!S.lv28||typeof S.lv28!=='object')S.lv28={};const L=S.lv28;if(!Array.isArray(L.weatherHistory))L.weatherHistory=[];
+ if(!L.community||typeof L.community!=='object')L.community={readiness:25,support:50,aidCount:0,log:[]};
+ const C=L.community;if(!Number.isFinite(C.readiness))C.readiness=25;if(!Number.isFinite(C.support))C.support=50;if(!Number.isFinite(C.aidCount))C.aidCount=0;if(!Array.isArray(C.log))C.log=[];return L;
+}
+function weatherLogSW(message){const C=weatherStateSW().community;C.log.unshift({year:yearSW(),text:String(message)});if(C.log.length>16)C.log.length=16;}
+function weatherBtnSW(label,choice,kind,disabled){return '<button type="button" class="action '+(kind||'')+'" onclick="LV28.weather(&quot;'+choice+'&quot;)" '+(disabled?'disabled':'')+'>'+escSW(label)+'</button>';}
+function weatherPanelSW(){
+ const L=weatherStateSW(),C=L.community,w=L.weather;let h='<div class="card lv28-card"><h2>🌦️ Local Weather & Disaster Alerts</h2>';
+ if(!w)h+='<p class="muted">Your first local forecast will arrive after your next age up.</p>';
+ else{
+  h+='<h3>'+escSW((w.icon||'🌦️')+' '+(w.name||'Local forecast'))+'</h3><p><b>'+escSW(w.city||'Hometown')+' • '+escSW(w.season||'')+' '+escSW(w.year||yearSW())+'</b></p><p>'+escSW(w.desc||'The local forecast is available.')+'</p>';
+  if(w.hazard&&!w.resolved)h+='<div class="event"><b>⚠️ Response needed</b><br>Choose a response. Your decision changes your health, resources and relationship with the community.</div><div class="lv28-actions">'+
+   weatherBtnSW('Prepare supplies ('+(typeof money==='function'?money(w.cost||0):'$'+(w.cost||0))+')','prepare','gold',Number(S.money)<Number(w.cost||0))+
+   weatherBtnSW('Help neighbors','help','good',false)+weatherBtnSW('Stay safe at home','stay','',false)+'</div>';
+  else if(w.hazard)h+='<div class="news"><b>✅ Response recorded: '+escSW(w.response||'Completed')+'</b><br>'+escSW(w.impact||'The response has been recorded. A follow-up report will appear next year.')+'</div>';
+  else h+='<div class="news"><b>✅ No active disaster alert</b><br>The forecast is calm. No emergency response is required this year.</div>';
+ }
+ h+='<div class="grid"><div class="stat"><small>Community readiness</small><strong>'+Math.round(C.readiness)+'/100</strong></div><div class="stat"><small>Neighbor support</small><strong>'+Math.round(C.support)+'/100</strong></div><div class="stat"><small>Times helped</small><strong>'+Math.round(C.aidCount)+'</strong></div></div>';
+ if(L.festival)h+='<p class="muted">🎪 Community event: <b>'+escSW(L.festival.name)+'</b> • '+escSW(L.festival.year)+'</p>';
+ if(C.log.length)h+='<h3>Community response reports</h3>'+C.log.slice(0,3).map(x=>'<div class="news"><b>'+escSW(x.year)+'</b> • '+escSW(x.text)+'</div>').join('');
+ if(L.weatherHistory.length){h+='<h3>Past forecasts</h3>'+L.weatherHistory.slice(0,4).map(x=>'<div class="news"><b>'+escSW((x.icon||'🌦️')+' '+(x.name||'Forecast'))+'</b> • '+escSW(x.city||'Hometown')+' • '+escSW(x.year||'')+'<br><small>'+escSW(x.outcome||x.impact||(x.hazard?(x.response||'No response recorded'):'No alert was needed'))+'</small></div>').join('');}
+ return h+'</div>';
+}
+function renderWeatherSW(){
+ weatherStateSW();const dash=elSW('dashboard');
+ if(dash&&dash.classList.contains('active')){let slot=elSW('lv28WeatherSummary');if(!slot){slot=document.createElement('div');slot.id='lv28WeatherSummary';slot.className='lv28-slot';dash.appendChild(slot);}slot.innerHTML=weatherPanelSW();}
+ const world=elSW('v27_world'),body=elSW('v27_world_c');
+ if(world&&body&&world.classList.contains('active')&&S.lv27&&S.lv27.tab==='ov'){let slot=elSW('lv28WeatherDetail');if(!slot){slot=document.createElement('div');slot.id='lv28WeatherDetail';slot.className='lv28-slot';body.appendChild(slot);}slot.innerHTML=weatherPanelSW();}
+}
+function weatherActionSW(choice){
+ const L=weatherStateSW(),C=L.community,w=L.weather;if(!w||!w.hazard||w.resolved)return;
+ let result='',response='';
+ if(choice==='prepare'){
+  const cost=Math.max(0,Math.round(Number(w.cost)||0));if(Number(S.money)<cost){if(typeof popup==='function')popup('💸 Supplies','You do not have enough money to prepare supplies.');return;}
+  S.money=Math.max(0,Number(S.money)-cost);if(S.stats)S.stats.moneySpent=(S.stats.moneySpent||0)+cost;
+  C.readiness=capSW(C.readiness+15,0,100);S.health=capSW((Number(S.health)||0)+2,0,100);S.discipline=capSW((Number(S.discipline)||0)+1,0,100);S.happiness=capSW((Number(S.happiness)||0)+1,0,100);
+  response='Prepared supplies';result='You paid '+(typeof money==='function'?money(cost):'$'+cost)+' for supplies. Community readiness improved and the risk of a costly disruption is lower.';
+ }else if(choice==='help'){
+  C.support=capSW(C.support+14,0,100);C.aidCount++;S.reputation=capSW((Number(S.reputation)||0)+3,0,100);S.happiness=capSW((Number(S.happiness)||0)+2,0,100);S.energy=capSW((Number(S.energy)||0)-3,0,100);
+  response='Helped neighbors';result='You helped neighbors prepare and check on one another. Community support and your reputation increased; it took some energy.';
+ }else if(choice==='stay'){
+  C.readiness=capSW(C.readiness+4,0,100);S.health=capSW((Number(S.health)||0)+3,0,100);S.happiness=capSW((Number(S.happiness)||0)+1,0,100);S.energy=capSW((Number(S.energy)||0)-1,0,100);
+  response='Stayed safe';result='You stayed in a safe place and avoided unnecessary exposure. Your personal safety improved, though you did not add much to the neighborhood response.';
+ }else return;
+ w.response=response;w.resolved=true;w.settled=true;w.impact=result;w.choice=choice;weatherLogSW(result);
+ if(typeof addEvent==='function')addEvent('🌦️ '+playerName()+': '+result);
+ if(typeof render==='function')render();
+ if(typeof popup==='function')popup('🌦️ Response recorded','<p>'+escSW(result)+'</p><p><b>Community readiness:</b> '+Math.round(C.readiness)+'/100 • <b>Neighbor support:</b> '+Math.round(C.support)+'/100</p>');
+}
+if(!window.LV28)window.LV28={};window.LV28.weather=weatherActionSW;
+
+const baseRandomSW=window.randomLifeEvent;
+if(typeof baseRandomSW==='function')window.randomLifeEvent=function(){
+ const before=S.lv28&&S.lv28.weather?JSON.parse(JSON.stringify(S.lv28.weather)):null;
+ const result=baseRandomSW.apply(this,arguments);
+ try{
+  if(before&&before.hazard&&Number(S.age)>Number(before.age||0)){
+   const L=weatherStateSW(),C=L.community;
+   const old=L.weatherHistory.find(x=>Number(x.age)===Number(before.age)&&Number(x.year)===Number(before.year)&&x.name===before.name);
+   if(old&&!old.followup){
+    let outcome='';
+    if(!before.resolved||before.response==='unprepared')outcome='The warning was left unresolved. Local services handled a disruption, and the year included extra repair costs.';
+    else if(before.response==='Prepared supplies'){C.readiness=capSW(C.readiness+4,0,100);S.reputation=capSW((Number(S.reputation)||0)+1,0,100);outcome='Your supplies helped the neighborhood respond quickly. The disruption stayed limited, and people noticed the preparation.';}
+    else if(before.response==='Helped neighbors'){C.support=capSW(C.support+5,0,100);S.reputation=capSW((Number(S.reputation)||0)+2,0,100);S.happiness=capSW((Number(S.happiness)||0)+1,0,100);outcome='Neighbors remembered your help. Community trust grew, and people were more willing to help one another.';}
+    else if(before.response==='Stayed safe'){S.health=capSW((Number(S.health)||0)+1,0,100);outcome='You stayed safe. The community continued its cleanup and recovery.';}
+    if(outcome){old.followup=outcome;old.outcome=outcome;weatherLogSW(outcome);if(typeof addEvent==='function')addEvent('🌦️ Community follow-up: '+outcome);}
+   }
+  }
+ }catch(e){console.warn('Weather follow-up',e);}
+ return result;
+};
+const baseRenderSW=window.render;
+if(typeof baseRenderSW==='function')window.render=function(){const result=baseRenderSW.apply(this,arguments);try{renderWeatherSW();}catch(e){console.warn('Weather display',e);}return result;};
+if(typeof window.render==='function')window.render();
+})();
+</script>
+
 </body>
 </html>
