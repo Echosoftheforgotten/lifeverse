@@ -339,7 +339,7 @@ input,select{
 <div class="logo">🌎 <span>LIFEVERSE</span></div>
 <div>
 <div class="money">$<span id="topMoney">495</span></div>
-<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v28 • Ultimate Expansion</small>
+<small id="topDate">2026 • Age 0</small><br><small class="muted">LIFEVERSE v29 • Ultimate Expansion</small>
 </div>
 </div>
 </header>
@@ -7660,7 +7660,7 @@ wrapTotal('v5DoActivity',i=>'va'+i,1,'vaTot',8,'expanded activities');
 wrapTotal('v5LifePlusDo',i=>'vl'+i,1,'vlTot',10,'extra Life+ choices');
 /* unlimited athleticism → guaranteed pro contracts */
 const _tSchool=v5TrainSchoolSport;
-v5TrainSchoolSport=function(){if(S.age<10||S.age>18)return _tSchool();if(!lim('schoolSport',2,'School sports training'))return;return _tSchool();};
+v5TrainSchoolSport=function(){if(S.age>=18){popup('🏫 School Sports','Regular school is complete at age 18. School sports training has ended.');return;}if(S.age<10)return _tSchool();if(!lim('schoolSport',2,'School sports training'))return;return _tSchool();};
 const _tUni=v5TrainUniversitySport;
 v5TrainUniversitySport=function(){if(S.age<18||!S.university)return _tUni();if(!lim('uniSport',2,'University sports training'))return;return _tUni();};
 /* unlimited children in one click */
@@ -14600,5 +14600,85 @@ if(typeof window.render==='function')window.render();
 })();
 </script>
 
+<script>
+(function(){
+'use strict';
+/* LIFEVERSE AGE-18 SCHOOL COMPLETION v29 */
+if(window.__LV_SCHOOL_GRADUATION_V29__)return;
+window.__LV_SCHOOL_GRADUATION_V29__=true;
+const SCHOOL_END_AGE=18;
+const schoolComplete=()=>Number(S.age)>=SCHOOL_END_AGE;
+const safeSchoolText=value=>{
+ const text=String(value==null?'':value);
+ return typeof escapeHTML==='function'?escapeHTML(text):text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+};
+const closedSchoolNotice=()=>{
+ if(typeof popup==='function')popup('🎓 School completed','<p>You are 18 or older, so regular school has ended. Your school records and memories are still saved. University and other education options remain separate.</p>');
+};
+const originalSchoolRender=window.renderSchool;
+if(typeof originalSchoolRender==='function'){
+ window.renderSchool=function(){
+  const result=originalSchoolRender.apply(this,arguments);
+  if(!schoolComplete())return result;
+  const status=document.getElementById('schoolStatus');
+  const classmates=document.getElementById('classmates');
+  const teachers=document.getElementById('teachers');
+  const age=Number(S.age)||SCHOOL_END_AGE;
+  if(status)status.innerHTML='<h2>🎓 No Longer in School</h2><p>You finished regular school at age '+SCHOOL_END_AGE+'. You are now '+safeSchoolText(age)+' and no longer attend school.</p><p>Final grade: <b>'+safeSchoolText(S.grades||'—')+'</b> • Academic skill: <b>'+Math.round(Number(S.academic)||0)+'%</b></p><p class="muted">Your school records are preserved. University and other education options remain available separately.</p>';
+  if(classmates){
+   const roster=Array.isArray(S.classmates)?S.classmates:[];
+   classmates.innerHTML=roster.length?'<h3>Former classmates</h3>'+roster.map(x=>'<div class="card"><b>🧑 '+safeSchoolText(x.name||'Former classmate')+'</b><br><span class="muted">School relationship: '+Math.round(Number(x.rel)||0)+'%</span></div>').join(''):'<p class="muted">No classmate records were saved.</p>';
+  }
+  if(teachers){
+   const roster=Array.isArray(S.teachers)?S.teachers:[];
+   teachers.innerHTML=roster.length?'<h3>Former teachers</h3>'+roster.map(x=>'<div class="card"><b>👨‍🏫 '+safeSchoolText(x.name||'Former teacher')+'</b><br><span class="muted">School relationship: '+Math.round(Number(x.rel)||0)+'%</span></div>').join(''):'<p class="muted">No teacher records were saved.</p>';
+  }
+  const log=document.getElementById('schoolRecentMoments');
+  if(log){
+   const entries=S.schoolLife&&Array.isArray(S.schoolLife.log)?S.schoolLife.log:[];
+   log.innerHTML='<h3>📒 School memories</h3>'+(entries.length?entries.slice(0,8).map(x=>'<div class="news"><b>'+safeSchoolText(x.year)+'</b> • '+safeSchoolText(x.text)+'</div>').join(''):'<p class="muted">Your school memories will remain here if you saved any.</p>');
+  }
+  return result;
+ };
+}
+const schoolActionNames=['talkClassmate','studyWithClassmate','talkTeacher','disrespectTeacher','fightClassmate','schoolStudy','schoolProject','joinSchoolClub','schoolEvent'];
+schoolActionNames.forEach(name=>{
+ const original=window[name];
+ if(typeof original!=='function')return;
+ window[name]=function(){
+  if(schoolComplete()){closedSchoolNotice();return;}
+  return original.apply(this,arguments);
+ };
+});
+if(window.V7){
+ ['subject','club'].forEach(name=>{
+  const original=window.V7[name];
+  if(typeof original!=='function')return;
+  window.V7[name]=function(){
+   if(schoolComplete()){closedSchoolNotice();return;}
+   return original.apply(this,arguments);
+  };
+ });
+}
+const previousRender=window.render;
+if(typeof previousRender==='function'){
+ window.render=function(){
+  const result=previousRender.apply(this,arguments);
+  try{
+   const page=document.getElementById('v7_school');
+   const panel=document.getElementById('v7_school_c');
+   if(schoolComplete()&&page&&panel&&page.classList.contains('active')){
+    const v=S.v7||{},subjects=v.subj&&typeof v.subj==='object'?Object.values(v.subj).map(Number).filter(Number.isFinite):[];
+    const average=subjects.length?Math.round(subjects.reduce((a,b)=>a+b,0)/subjects.length):'—';
+    const clubs=Array.isArray(v.clubs)?v.clubs.length:0;
+    panel.innerHTML='<div class="v7ban"><h2>🎓 No Longer in School</h2><p>You finished regular school at age '+SCHOOL_END_AGE+'. You are now '+safeSchoolText(S.age)+' and no longer attend school.</p><p>University and other education options remain separate.</p></div><div class="card"><h3>📚 Archived School+ record</h3><p>Report card average: <b>'+average+(average==='—'?'':'%')+'</b></p><p>Clubs joined: <b>'+clubs+'</b></p><p class="muted">Your subject progress and club history are preserved. Study sessions and school club enrollment are closed.</p></div>';
+   }
+  }catch(error){console.warn('School graduation display',error);}
+  return result;
+ };
+}
+if(typeof window.render==='function')window.render();
+})();
+</script>
 </body>
 </html>

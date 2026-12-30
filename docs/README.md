@@ -6,6 +6,7 @@
 - [Troubleshooting](TROUBLESHOOTING.md)
 
 ## Project and maintenance
+- [Release notes](../CHANGELOG.md)
 - [Architecture](ARCHITECTURE.md)
 - [Known limitations](KNOWN_LIMITATIONS.md)
 - [Testing](TESTING.md)
