@@ -54,8 +54,8 @@ test('Weather responses change community and character state with visible report
 });
 
 test('Weather alerts are visible on Dashboard and World Pulse and receive yearly follow-ups', () => {
-  assert.match(expansion, /getElementById\('dashboard'\)/);
-  assert.match(expansion, /getElementById\('v27_world'\)/);
+  assert.match(expansion, /elSW\('dashboard'\)/);
+  assert.match(expansion, /elSW\('v27_world'\)/);
   assert.match(expansion, /window\.randomLifeEvent=function/);
   assert.match(expansion, /Community follow-up:/);
   assert.match(expansion, /archived\.outcome=outcome/);
